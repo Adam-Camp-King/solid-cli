@@ -26,7 +26,7 @@
 import { Command } from 'commander';
 import chalk from 'chalk';
 import { config } from '../lib/config';
-import { apiClient, handleApiError } from '../lib/api-client';
+import { apiClient, handleApiError, paymentKey } from '../lib/api-client';
 import { isJsonOutput } from '../lib/json-output';
 import { requireCompanyContext } from '../lib/command-kit';
 
@@ -425,7 +425,8 @@ paymentCommand
   .description('Start a point-of-sale terminal charge')
   .requiredOption('--amount <amount>', 'Charge amount in dollars')
   .option('--reader <name>', 'Terminal reader name', 'Default Reader')
-  .action(async (options: { amount: string; reader: string }) => {
+  .option('--key <key>', 'Retry the same payment: the key printed when a terminal did not answer')
+  .action(async (options: { amount: string; reader: string; key?: string }) => {
     requireAuth();
     await requireCompanyContext();
     const ora = (await import('../lib/spinner')).default;
@@ -441,9 +442,22 @@ paymentCommand
     const spinner = ora(`Waiting for tap/swipe on "${options.reader}"...`).start();
 
     try {
-      const response = await apiClient.post('/api/v1/payments/terminal/charge', {
-        amount: Math.round(amount * 100),
-        reader_name: options.reader,
+      // One key for this payment, in the body and the Idempotency-Key header alike: a retry is the same payment.
+      const key = paymentKey(options.key);
+      const response = await apiClient.post(
+        '/api/v1/payments/terminal/charge',
+        { amount: Math.round(amount * 100), reader_name: options.reader, idempotency_key: key },
+        { idempotencyKey: key },
+      ).catch((error: unknown) => {
+        const status = (error as { response?: { status?: number } })?.response?.status;
+        if (status === 409) {
+          // The terminal did not answer (or this processor has none): say how to retry as the SAME payment.
+          spinner.warn(chalk.yellow(handleApiError(error).message));
+          console.log(chalk.dim(`  Retry the same payment: solid payment terminal --amount ${options.amount} --reader "${options.reader}" --key ${key}`));
+          console.log('');
+          process.exit(1);
+        }
+        throw error;
       });
       interface TerminalChargeResponse {
         card_brand?: string;

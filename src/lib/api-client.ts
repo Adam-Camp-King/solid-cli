@@ -284,6 +284,16 @@ export function nextIdempotencyKey(
   return null;
 }
 
+/**
+ * The ONE key for one payment, kept across a whole command run (and across runs when the person passes the
+ * key back with `--key`): a terminal that did not answer is retried as the SAME payment, so a card is never
+ * taken twice. A key the person gives is used only when it is 8–64 of [A-Za-z0-9_-]; otherwise a new one.
+ */
+export function paymentKey(given?: string): string {
+  const k = (given || '').trim();
+  return /^[A-Za-z0-9_-]{8,64}$/.test(k) ? k : randomUUID();
+}
+
 class ApiClient {
   private client: AxiosInstance;
 

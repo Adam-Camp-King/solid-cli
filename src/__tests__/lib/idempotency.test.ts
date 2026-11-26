@@ -1,4 +1,4 @@
-import { nextIdempotencyKey } from '../../lib/api-client';
+import { nextIdempotencyKey, paymentKey } from '../../lib/api-client';
 
 /**
  * Idempotency keys on online mutations. The CLI attaches an Idempotency-Key to
@@ -35,5 +35,16 @@ describe('nextIdempotencyKey', () => {
     const a = nextIdempotencyKey('post', false, noEnv);
     const b = nextIdempotencyKey('post', false, noEnv);
     expect(a).not.toEqual(b);
+  });
+});
+
+describe('paymentKey', () => {
+  it('keeps a key the person passes back, so a retry is the same payment', () => {
+    expect(paymentKey('abc-12345_XY')).toBe('abc-12345_XY');
+  });
+  it('mints a new key for nothing, or for a key that could not be sent', () => {
+    expect(paymentKey()).toMatch(UUID_RE);
+    expect(paymentKey('short')).toMatch(UUID_RE);
+    expect(paymentKey('has spaces in it')).toMatch(UUID_RE);
   });
 });
