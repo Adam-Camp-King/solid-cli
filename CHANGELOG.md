@@ -4,6 +4,20 @@ All notable changes to `@solidnumber/cli` will be documented in this file.
 
 ## [Unreleased]
 
+## [2.34.4] — 2026-12-01
+
+**An older CLI tells you so before you start, wherever it runs.**
+
+- **`solid auth login` says to update before you begin.** Sign-in now asks npm for the latest
+  version while you sign in (never more than 2 seconds), and when yours is older it ends with:
+  `Before you begin: this CLI is 2.34.3 and 2.34.4 is out. Run solid update, then carry on.`
+  It used to trust an answer saved up to four hours earlier, so the first sign-in after a
+  release said nothing.
+- **The update notice reaches AI agents and scripts.** It printed only in a terminal, so an AI
+  agent driving the CLI, or a command run from inside Claude Code, was never told. It now
+  prints one plain line on stderr off a terminal; normal output and `--json` are untouched.
+  `SOLID_NO_UPDATE_NOTICE=1` keeps it quiet for scripts that collect stderr.
+
 ## [2.34.3] — 2026-11-30
 
 **Placing an import tells you everything it changed, and one command undoes it.**
