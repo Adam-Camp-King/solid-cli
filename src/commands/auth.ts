@@ -11,7 +11,8 @@ import inquirer from 'inquirer';
 import ora from '../lib/spinner';
 import chalk from 'chalk';
 import { config } from '../lib/config';
-import { apiClient, handleApiError } from '../lib/api-client';
+import { apiClient, CLI_VERSION, handleApiError } from '../lib/api-client';
+import { liveLoginNotice } from '../lib/update-notice';
 import { ui } from '../lib/ui';
 import { isJsonOutput, printJson } from '../lib/json-output';
 import { frontendUrlFor } from '../lib/url-utils';
@@ -242,6 +243,8 @@ async function pickCompany(companies: CompanyChoice[], defaultId: number): Promi
   return companyId;
 }
 
+let loginUpdateCheck: Promise<string | null> = Promise.resolve(null);
+
 export const authCommand = new Command('auth')
   .description('Authentication management');
 
@@ -254,6 +257,19 @@ authCommand
   .option('-p, --password', 'Use email/password prompt instead of browser')
   .option('-c, --company <id>', 'Skip multi-company picker — auth directly into this company ID', (v) => parseInt(v, 10))
   .option('--fresh', 'Force a new login — ignore any existing browser session')
+  // ⛔ Signing in on an older CLI says so, last thing on screen, before they start
+  // (2026-12-01: Adam signed in on 2.34.0 with 2.34.3 out and was told nothing).
+  // The npm lookup starts with the login and is bounded, so it never slows it;
+  // a failed login exits before postAction and prints nothing extra.
+  .hook('preAction', () => {
+    loginUpdateCheck = liveLoginNotice(CLI_VERSION);
+  })
+  .hook('postAction', async () => {
+    const notice = await loginUpdateCheck;
+    if (notice && process.env.SOLID_NO_UPDATE_NOTICE !== '1') {
+      process.stderr.write(`${chalk.yellow(notice)}\n\n`);
+    }
+  })
   .action(async (options) => {
     try {
       // API key login (for scripts/CI)

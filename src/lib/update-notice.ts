@@ -109,6 +109,64 @@ export function isUpdateCommand(argv: string[]): boolean {
 }
 
 /**
+ * The command words of this run, flags skipped: `solid auth login --fresh` → ['auth', 'login'].
+ */
+function commandWords(argv: string[]): string[] {
+  return argv.slice(2).filter((a) => !a.startsWith('-'));
+}
+
+/**
+ * True when this run is `solid auth login`. Login asks npm live and says so itself
+ * (liveLoginNotice), so the stored notice is not printed a second time above it.
+ */
+export function isLoginCommand(argv: string[]): boolean {
+  const [a, b] = commandWords(argv);
+  return a === 'auth' && b === 'login';
+}
+
+/**
+ * Whether to print the stored notice on this run.
+ *
+ * ⛔ NOT ONLY ON A TERMINAL (2026-12-01). It used to print only when stdout was a
+ * TTY, so scripts and pipes stayed clean. But stdout was never touched (the notice
+ * goes to stderr), and the callers it hid it from were the ones that needed it: a
+ * person running `! solid auth login` from inside Claude Code, and every AI agent
+ * driving the CLI. Adam signed in on 2.34.0 with 2.34.3 out and was told nothing.
+ * Off a terminal it is one plain line on stderr. A script that collects stderr and
+ * wants it quiet sets SOLID_NO_UPDATE_NOTICE=1.
+ */
+export function shouldPrintStoredNotice(argv: string[], env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.SOLID_NO_UPDATE_NOTICE === '1') return false;
+  return !isUpdateCommand(argv) && !isLoginCommand(argv);
+}
+
+/** The text printed when signing in on an older CLI: it says to update BEFORE starting. */
+export function loginNoticeFor(current: string, latest: string | null): string | null {
+  if (!latest || !isNewer(current, latest)) return null;
+  return `Before you begin: this CLI is ${current} and ${latest} is out. Run \`solid update\`, then carry on.`;
+}
+
+/**
+ * At sign-in, ask npm NOW (bounded, FETCH_TIMEOUT_MS) rather than trusting a stored
+ * answer up to four hours old: the first run after a release would otherwise say
+ * nothing. Stores what it learns. Offline or slow ⇒ falls back to the stored answer.
+ * Never throws.
+ */
+export async function liveLoginNotice(
+  current: string,
+  file: string = cachePath(),
+  fetchImpl: typeof fetch = fetch,
+  now: () => number = Date.now,
+): Promise<string | null> {
+  try {
+    await refreshCache(file, fetchImpl, now);
+    return loginNoticeFor(current, readCache(file)?.latest ?? null);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Refresh the stored result. Never awaited by a command; never blocks exit.
  * Writes ONLY on a real answer, so a timeout does not silence the next run.
  */

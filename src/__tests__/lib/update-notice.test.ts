@@ -32,10 +32,14 @@ import {
   REFRESH_AFTER_MS,
   cachePath,
   isStale,
+  isLoginCommand,
   isUpdateCommand,
+  liveLoginNotice,
+  loginNoticeFor,
   noticeFor,
   readCache,
   refreshCache,
+  shouldPrintStoredNotice,
   writeCache,
 } from '../../lib/update-notice';
 
@@ -155,5 +159,47 @@ describe('isUpdateCommand', () => {
     expect(isUpdateCommand(['node', 'solid'])).toBe(false);
     expect(isUpdateCommand(['node', 'solid', 'pages', 'list'])).toBe(false);
     expect(isUpdateCommand(['node', 'solid', 'doctor', 'update'])).toBe(false);
+  });
+});
+
+// ⛔ 2026-12-01: Adam signed in on 2.34.0 with 2.34.3 out and was told nothing. The
+// stored notice printed only on a terminal (so not from `! solid auth login` inside
+// Claude Code, and never to an AI agent), and login never asked npm itself.
+describe('signing in on an older CLI', () => {
+  const npmSays = (v: string) =>
+    (async () => ({ ok: true, json: async () => ({ version: v }) })) as unknown as typeof fetch;
+
+  it('login asks npm NOW, not the stored answer, and says to update before starting', async () => {
+    const f = tmpFile();
+    writeCache({ latest: '2.34.0', checkedAt: Date.now() }, f); // fresh but out of date
+    const notice = await liveLoginNotice('2.34.0', f, npmSays('2.34.3'));
+    expect(notice).toBe('Before you begin: this CLI is 2.34.0 and 2.34.3 is out. Run `solid update`, then carry on.');
+    expect(readCache(f)?.latest).toBe('2.34.3');
+  });
+
+  it('says nothing when up to date', async () => {
+    expect(await liveLoginNotice('2.34.3', tmpFile(), npmSays('2.34.3'))).toBeNull();
+    expect(loginNoticeFor('2.34.3', null)).toBeNull();
+  });
+
+  it('npm unreachable: falls back to the stored answer and never throws', async () => {
+    const f = tmpFile();
+    writeCache({ latest: '2.34.3', checkedAt: 1 }, f);
+    const boom = (async () => { throw new Error('offline'); }) as unknown as typeof fetch;
+    expect(await liveLoginNotice('2.34.0', f, boom)).toContain('2.34.3 is out');
+  });
+
+  it('recognises auth login with or without flags, and nothing else', () => {
+    expect(isLoginCommand(['node', 'solid', 'auth', 'login'])).toBe(true);
+    expect(isLoginCommand(['node', 'solid', '--json', 'auth', 'login', '--fresh'])).toBe(true);
+    expect(isLoginCommand(['node', 'solid', 'auth', 'status'])).toBe(false);
+    expect(isLoginCommand(['node', 'solid', 'login'])).toBe(false);
+  });
+
+  it('the stored notice prints off a terminal too; skipped for update, login, or the opt-out', () => {
+    expect(shouldPrintStoredNotice(['node', 'solid', 'verbs', 'invoke', 'x'], {})).toBe(true);
+    expect(shouldPrintStoredNotice(['node', 'solid', 'update'], {})).toBe(false);
+    expect(shouldPrintStoredNotice(['node', 'solid', 'auth', 'login'], {})).toBe(false);
+    expect(shouldPrintStoredNotice(['node', 'solid', 'pages', 'list'], { SOLID_NO_UPDATE_NOTICE: '1' })).toBe(false);
   });
 });
