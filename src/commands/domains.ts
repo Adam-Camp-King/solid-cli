@@ -28,13 +28,36 @@ The whole journey to a live site:  solid how-to publish
 Reference:                         https://solidnumber.com/docs/cli`)
   .action(async () => { domainsCommand.outputHelp(); });
 
+/**
+ * PURE. One site as `domains list --json` gives it: the site and its addresses.
+ *
+ * ⛔ It printed every site row whole — theme, feature switches, journey maps — 130 KB for
+ * four sites, the addresses buried inside (clean-room run, 2026-11-30). `--full` keeps that.
+ * `reachable` is the one question a builder asks: does this site answer anywhere?
+ */
+export function siteAddressSummary(site: Record<string, any>): Record<string, unknown> {
+  const addresses = (Array.isArray(site.addresses) ? site.addresses : []).map((a: Record<string, any>) => ({
+    value: a.value ?? null, kind: a.kind ?? null, is_canonical: Boolean(a.is_canonical),
+    is_active: a.is_active !== false, is_verified: Boolean(a.is_verified), ssl_status: a.ssl_status ?? null,
+    ...(a.id != null || a.row_id != null ? { id: a.id ?? a.row_id } : {}),
+  }));
+  return {
+    id: site.id, slug: site.slug ?? null, name: site.name ?? null, site_type: site.site_type ?? null,
+    is_live: Boolean(site.is_live),
+    canonical_url: site.canonical_url ?? null,
+    reachable: addresses.some((a: Record<string, any>) => a.is_active),
+    addresses,
+  };
+}
+
 domainsCommand.command('list').alias('ls').description('List every site + every address (canonical first)')
   .option('--json', 'JSON output')
   .option('--show-fallback', 'Always show the {slug}.solidnumber.com fallback (overrides per-site config.show_vanilla_address)')
+  .option('--full', 'JSON: every field of every site row, not just its addresses')
   .action(async (options) => {
     if (!config.isLoggedIn()) { console.error(chalk.red('Not logged in.')); process.exit(1); }
     const ora = (await import('../lib/spinner')).default;
-    const spinner = ora('Loading sites and addresses...').start();
+    const spinner = ora({ text: 'Loading sites and addresses...', isSilent: isJsonOutput(options) }).start();
     try {
       // /api/sites already returns enriched canonical_url + addresses[] per
       // site (backend P A1). One call, everything on screen.
@@ -45,7 +68,7 @@ domainsCommand.command('list').alias('ls').description('List every site + every 
       const sites: any[] = body.sites || [];
 
       if (isJsonOutput(options)) {
-        printJson({ sites });
+        printJson({ sites: options.full ? sites : sites.map(siteAddressSummary) });
         return;
       }
 
@@ -67,7 +90,10 @@ domainsCommand.command('list').alias('ls').description('List every site + every 
         if (site.canonical_host) {
           console.log(`    ${chalk.green('★')} ${chalk.bold(site.canonical_host)} ${chalk.dim('(canonical)')}`);
         } else {
-          console.log(`    ${chalk.dim('no canonical — site has no addresses yet')}`);
+          const any = Array.isArray(site.addresses) && site.addresses.length > 0;
+          console.log(any
+            ? `    ${chalk.yellow('no working address — every address this site has is switched off')}`
+            : `    ${chalk.dim('no canonical — site has no addresses yet')}`);
         }
 
         // Alternates — apply the same vanilla visibility rule the

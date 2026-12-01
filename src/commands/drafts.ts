@@ -21,6 +21,7 @@ import chalk from 'chalk';
 import { config } from '../lib/config';
 import { apiClient } from '../lib/api-client';
 import { isJsonOutput } from '../lib/json-output';
+import { mintOwnerPreview } from '../lib/owner-preview';
 
 function requireAuth(): void {
   if (!config.isLoggedIn()) {
@@ -74,7 +75,7 @@ export const draftsCommand = new Command('drafts')
 
 draftsCommand
   .command('preview <page_id>')
-  .description('Generate a shareable, HMAC-signed preview URL for the current draft')
+  .description('A private link the owner can open to see the page before it is live')
   .option('--hours <n>', 'URL validity window in hours (1-168)', '24')
   .option('--json', 'Output as JSON')
   .action(async (pageId, opts) => {
@@ -82,14 +83,13 @@ draftsCommand
     const ttl = parseInt(opts.hours, 10) || 24;
     const spinner = ora(`Minting preview link for page ${pageId}...`).start();
     try {
-      const res = await apiClient.post(`/api/v1/cms/pages/${pageId}/preview-link?ttl_hours=${ttl}`);
-      const r = res.data as Record<string, any>;
-      if (isJsonOutput(opts)) { spinner.stop(); console.log(JSON.stringify(r, null, 2)); return; }
+      const r = await mintOwnerPreview(parseInt(pageId, 10), ttl);
+      if (isJsonOutput(opts)) { spinner.stop(); console.log(JSON.stringify({ ...r, preview_url: r.url }, null, 2)); return; }
       spinner.succeed(chalk.green('Preview link'));
       console.log('');
-      console.log(`  ${chalk.bold('URL:')}        ${chalk.cyan(r.preview_url)}`);
+      console.log(`  ${chalk.bold('URL:')}        ${chalk.cyan(r.url)}`);
       console.log(`  ${chalk.bold('Expires:')}    ${r.expires_at}`);
-      console.log(`  ${chalk.bold('Has draft:')}  ${r.has_draft ? 'yes' : chalk.dim('no — preview shows live')}`);
+      console.log(`  ${chalk.bold('Shows:')}      ${r.shows || (r.has_draft ? 'the pending draft' : 'the page as it is now')}`);
       console.log('');
       console.log(chalk.dim('  Share this URL with clients for review before publishing.'));
     } catch (error) { fail(spinner, 'Preview link failed', error); }

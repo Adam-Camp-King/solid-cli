@@ -27,10 +27,10 @@ import { config } from '../lib/config';
 import { apiClient, handleApiError } from '../lib/api-client';
 import { ui } from '../lib/ui';
 import { isJsonOutput, printJson } from '../lib/json-output';
-import { getResolvedApiUrl } from '../lib/api-client';
+import { mintOwnerPreview } from '../lib/owner-preview';
 import {
   VerbClient, SandboxStatus, sandboxStatus, sandboxFork, sandboxDiff, sandboxPromote, sandboxExit,
-  scopeFromFlag, pageChanges, diffLines, absoluteUrl, NO_SANDBOX_MESSAGE,
+  scopeFromFlag, pageChanges, diffLines, NO_SANDBOX_MESSAGE,
 } from '../lib/sandbox-verbs';
 
 /** The company's server-side sandbox, or null when it cannot be read. */
@@ -505,13 +505,12 @@ sandboxCommand
       }
       const pages = pageChanges(await sandboxDiff(client));
       const ttl = Math.min(168, Math.max(1, parseInt(opts.ttl, 10) || 24));
-      const base = getResolvedApiUrl();
       const links: Array<Record<string, unknown>> = [];
       for (const p of pages) {
-        const r = (await apiClient.post(`/api/v1/cms/pages/${p.entity_id}/preview-link?ttl_hours=${ttl}`)).data as Record<string, any>;
+        const r = await mintOwnerPreview(Number(p.entity_id), ttl);
         links.push({
           page_id: p.entity_id, slug: p.slug ?? null, change: p.change ?? null,
-          url: absoluteUrl(base, String(r.preview_url || '')), expires_at: r.expires_at ?? null,
+          url: r.url, expires_at: r.expires_at,
         });
       }
       if (json) { printJson({ ok: true, active: true, previews: links }); return; }

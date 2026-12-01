@@ -16,6 +16,7 @@
  * ================================================================================
  */
 
+import './lib/cwd-guard'; // ⛔ first: says plainly when the current folder cannot be read
 import { Command } from 'commander';
 import chalk from 'chalk';
 import * as fs from 'fs';

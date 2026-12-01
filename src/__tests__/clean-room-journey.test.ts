@@ -237,3 +237,119 @@ describe('7. a test lead has a command, a how-to, and find points at it', () => 
   });
 });
 
+
+// ── 2026-11-30 clean-room run (public CLI 2.34.1, empty HOME, company 1) ──────────────
+import { ownerPreviewFrom } from '../lib/owner-preview';
+import { cwdProblem } from '../lib/cwd-guard';
+
+describe('8. the preview step gives a link a person can open', () => {
+  it('takes the site link from page.preview_url, wherever the dispatch nests it', () => {
+    const answer = { ok: true, verb: 'page.preview_url', result: {
+      page_id: 377, preview_url: 'https://acme.solidnumber.com/site-preview/t/showerpros',
+      dashboard_preview_url: 'https://app.solidnumber.com/preview/t', expires_at: '2026-12-02T02:57:00Z',
+      has_draft: false, is_published: false, shows: 'the page as it will look once published',
+    } };
+    const p = ownerPreviewFrom(377, answer);
+    expect(p.url).toBe('https://acme.solidnumber.com/site-preview/t/showerpros');
+    expect(p.dashboard_url).toBe('https://app.solidnumber.com/preview/t');
+    expect(ownerPreviewFrom(377, answer.result).url).toBe(p.url);
+  });
+
+  it('falls back to the app viewer when the business has no live address', () => {
+    const p = ownerPreviewFrom(5, { result: { dashboard_preview_url: 'https://app.solidnumber.com/preview/t' } });
+    expect(p.url).toBe('https://app.solidnumber.com/preview/t');
+  });
+
+  it('never hands out an API path (the old preview-link answer was JSON)', () => {
+    expect(() => ownerPreviewFrom(5, { preview_url: '/api/v1/cms/pages/preview/abc' })).toThrow(/no link/);
+  });
+});
+
+describe('9. an unreadable folder is said in words, not a stack trace', () => {
+  const thrower = (code: string) => () => { throw Object.assign(new Error(code), { code }); };
+  it('names a protected folder and how to get out of it', () => {
+    const m = cwdProblem(thrower('EPERM'))!;
+    expect(m).toMatch(/not allowed to read/);
+    expect(m).toMatch(/cd ~ && solid <command>/);
+  });
+  it('names a deleted folder', () => {
+    expect(cwdProblem(thrower('ENOENT'))).toMatch(/no longer exists/);
+  });
+  it('is silent in a readable folder', () => {
+    expect(cwdProblem(() => '/tmp')).toBeNull();
+  });
+});
+
+import { testLeadEmail, testLeadCleanUp } from '../commands/leads-test';
+
+describe('10. a test lead never lands on a real contact, and clean-up never points at one', () => {
+  it('sends as the person\'s own mailbox, plus-addressed, so the CRM sees a new person', () => {
+    expect(testLeadEmail('adam@example.com', '20261130')).toBe('adam+solid-test-20261130@example.com');
+    expect(testLeadEmail('adam+work@example.com', '1')).toBe('adam+work.solid-test-1@example.com');
+    expect(testLeadEmail(undefined, '1')).toBeUndefined();
+    expect(testLeadEmail('not-an-email', '1')).toBeUndefined();
+  });
+
+  it('cleans up by the exact address it made', () => {
+    const c = testLeadCleanUp('adam+solid-test-1@example.com', true);
+    expect(c.clean_up).toContain('"adam+solid-test-1@example.com"');
+    expect(c.caution).toBeUndefined();
+  });
+
+  it('warns that a given address may be a real contact\'s, and never says to delete by name', () => {
+    const c = testLeadCleanUp('customer@example.com', false);
+    expect(c.clean_up).toContain('--source website_contact_form_test');
+    expect(c.clean_up).not.toContain('"Test Lead"');
+    expect(c.caution).toMatch(/do not delete it/);
+  });
+});
+
+import { publishAnswer } from '../commands/publish';
+import { promoteNext } from '../commands/nest';
+import { siteAddressSummary } from '../commands/domains';
+import { backendOnlyTopic } from '../commands/how-to';
+
+describe('11. publish answers where the page is live, first, without the page dumped', () => {
+  const body = { page: { id: 377, slug: 'showerpros', title: 'ShowerPros', is_published: true,
+    layout_json: { sections: [{ html: 'x'.repeat(40_000) }] } }, success: true };
+  it('leads with the address and names the page instead of printing it', () => {
+    const a = publishAnswer(377, body, { url: 'https://acme.solidnumber.com/showerpros', url_basis: 'site', site_id: 186 });
+    expect(Object.keys(a).slice(0, 4)).toEqual(['ok', 'page_id', 'published', 'url']);
+    expect(a.url).toBe('https://acme.solidnumber.com/showerpros');
+    expect(JSON.stringify(a).length).toBeLessThan(1000);
+    expect(a.live_but_unreachable).toBeUndefined();
+  });
+  it('says plainly when nobody can reach it, and what to run', () => {
+    const a = publishAnswer(377, body, { url: null, url_unavailable_reason: 'site 186 has no canonical address', site_id: 186 });
+    expect(a.live_but_unreachable).toBe(true);
+    expect(a.url_unavailable_reason).toMatch(/site 186/);
+    expect(String(a.next)).toMatch(/solid site list/);
+  });
+});
+
+describe('12. promote names the next two commands', () => {
+  it('preview, then publish, for the page it made', () => {
+    expect(promoteNext({ page_id: 377 })).toEqual({ preview: 'solid drafts preview 377', publish: 'solid publish 377' });
+    expect(promoteNext({})).toBeNull();
+  });
+});
+
+describe('13. domains list --json is the sites and their addresses, not every site field', () => {
+  it('keeps the addresses and says whether the site answers anywhere', () => {
+    const site = { id: 186, slug: 'main', name: 'Main', site_type: 'company', is_live: true, canonical_url: null,
+      config: { theme: 'x'.repeat(30_000) },
+      addresses: [{ value: 'gone.example.com', kind: 'custom_subdomain', is_canonical: true, is_active: false, is_verified: true, ssl_status: 'pending' }] };
+    const s = siteAddressSummary(site);
+    expect(s.reachable).toBe(false);
+    expect((s.addresses as any[])[0]).toMatchObject({ value: 'gone.example.com', is_active: false });
+    expect(JSON.stringify(s).length).toBeLessThan(600);
+  });
+});
+
+describe('14. a guide that lives on the server says to sign in, by name', () => {
+  it('recognises it written either way, and nothing else', () => {
+    expect(backendOnlyTopic('build-a-business')).toBe('build-a-business');
+    expect(backendOnlyTopic('build a business')).toBe('build-a-business');
+    expect(backendOnlyTopic('import my website')).toBeNull();
+  });
+});

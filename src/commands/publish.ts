@@ -75,6 +75,39 @@ export function fidelityRefusal(error: unknown, pageId: number | string): Fideli
   };
 }
 
+/**
+ * PURE. What `solid publish <id> --json` answers: where the page is live FIRST.
+ *
+ * ⛔ It used to spread the whole publish response, page record and all (~40 KB of kept
+ * HTML), with the address at the very end, and a page published to a site with no
+ * working address said nothing about it (clean-room run, 2026-11-30). The answer is
+ * the address, or why there is none and what to run; the page is named, not dumped.
+ */
+export function publishAnswer(
+  id: number,
+  body: Record<string, any>,
+  where: { url: string | null; url_basis?: string; url_unavailable_reason?: string; site_id?: number | null },
+): Record<string, unknown> {
+  const page = (body.page && typeof body.page === 'object') ? body.page as Record<string, any> : {};
+  const url = (typeof body.url === 'string' && body.url) ? body.url : where.url;
+  const { page: _page, ...rest } = body;
+  return {
+    ok: true,
+    page_id: id,
+    published: true,
+    url,
+    ...(url && where.url_basis ? { url_basis: where.url_basis } : {}),
+    ...(url ? {} : {
+      live_but_unreachable: true,
+      url_unavailable_reason: where.url_unavailable_reason || 'no public address could be worked out for this page',
+      next: 'solid site list   (give the site an active address: solid domains add <domain>, or check its subdomain)',
+    }),
+    site_id: where.site_id ?? page.site_id ?? null,
+    page: { id: page.id ?? id, slug: page.slug ?? null, title: page.title ?? null, is_published: page.is_published ?? true },
+    ...rest,
+  };
+}
+
 /** `--accept-fidelity 62` → 62. Anything that is not a whole number 0–100 is refused. */
 export function parseAcceptFidelity(raw: unknown): number | undefined {
   if (raw === undefined || raw === null || raw === false) return undefined;
@@ -283,22 +316,16 @@ export const publishCommand = new Command('publish')
       spinner.stop();
       const body = (res.data && typeof res.data === 'object' ? res.data : {}) as Record<string, unknown>;
       if (json) {
-        printJson({
-          ...body,
-          page_id: id,
-          published: true,
-          url: (typeof body.url === 'string' && body.url) ? body.url : where.url,
-          ...(where.url_basis ? { url_basis: where.url_basis } : {}),
-          ...(where.url_unavailable_reason && !(typeof body.url === 'string' && body.url)
-            ? { url_unavailable_reason: where.url_unavailable_reason } : {}),
-          site_id: where.site_id ?? null,
-        });
+        printJson(publishAnswer(id, body, where));
         return;
       }
       console.log(chalk.green(`  Page ${id} published`));
       console.log(chalk.dim(`  Pending draft (if any) was promoted to live.`));
       if (where.url) console.log(chalk.dim(`  ${where.url}`));
-      else if (where.url_unavailable_reason) console.log(chalk.yellow(`  No public URL: ${where.url_unavailable_reason}`));
+      else {
+        console.log(chalk.yellow(`  Live, but nobody can reach it yet: ${where.url_unavailable_reason || 'no public address could be worked out'}`));
+        console.log(chalk.dim('  Next: solid site list   (give the site an active address)'));
+      }
     } catch (error) {
       const refused = fidelityRefusal(error, id);
       if (!refused) fail(spinner, 'Publish failed', error);

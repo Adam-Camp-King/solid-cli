@@ -303,6 +303,26 @@ export function backendTopics(data: unknown): HowToTopic[] | null {
   return out.length ? out : null;
 }
 
+/**
+ * Topics that exist only on the backend: they read THIS business, so there is no offline copy.
+ *
+ * ⛔ Signed out, `solid how-to build-a-business` answered with the nearest bundled topics
+ * (build, protocol) and said nothing else, so an agent took those for the whole guide
+ * (clean-room run, 2026-11-30). Asked for by name, the answer says where the guide is.
+ */
+export const BACKEND_ONLY_TOPICS: Record<string, string> = {
+  'build-a-business': 'the ordered guide to building or rebuilding a whole business',
+  'this-business': 'what this business already has, read from its account',
+};
+
+/** PURE. The backend-only topic a question names, or null. */
+export function backendOnlyTopic(question: string): string | null {
+  const q = question.trim().toLowerCase().replace(/\s+/g, '-');
+  if (BACKEND_ONLY_TOPICS[q]) return q;
+  const spaced = question.trim().toLowerCase();
+  return Object.keys(BACKEND_ONLY_TOPICS).find((id) => spaced === id.replace(/-/g, ' ')) ?? null;
+}
+
 async function askBackend(question: string): Promise<HowToTopic[] | null> {
   if (!config.isLoggedIn()) return null;
   // One word that looks like a topic id asks for that topic whole; anything else is a question.
@@ -365,6 +385,19 @@ export const howToCommand = new Command('how-to')
     }
 
     const hits = findHowTo(question);
+
+    const only = backendOnlyTopic(question);
+    if (only) {
+      console.log('');
+      console.log(chalk.yellow(config.isLoggedIn()
+        ? `\`${only}\` is ${BACKEND_ONLY_TOPICS[only]}, and the Solid# server did not answer in time. Run it again in a moment.`
+        : `\`${only}\` is ${BACKEND_ONLY_TOPICS[only]}. It comes from your business's account, so sign in first: solid auth login, then solid how-to ${only}`));
+      if (hits.length) console.log(chalk.dim('  Until then, the nearest topics on this computer (NOT that guide):'));
+      for (const t of hits) renderTopic(t);
+      console.log('');
+      process.exitCode = 1;
+      return;
+    }
 
     if (hits.length === 0) {
       // ⛔ SAY SO. The previous behaviour printed the "start" topic here, which

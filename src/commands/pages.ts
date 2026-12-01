@@ -19,6 +19,7 @@ import chalk from 'chalk';
 import { config } from '../lib/config';
 import { apiClient, handleApiError } from '../lib/api-client';
 import { isJsonOutput } from '../lib/json-output';
+import { mintOwnerPreview } from '../lib/owner-preview';
 import { fail } from '../lib/command-kit';
 import { fetchSites, primarySite, publicUrlForPage, resolvePublicUrl, resolveSiteRef } from '../lib/page-url';
 
@@ -502,16 +503,10 @@ pagesCommand
     }
     const spinner = ora(`Creating preview link for page #${id}...`).start();
     try {
-      // A READ that mints a signed, expiring token; the page is untouched.
-      // This exists so nobody has to publish to a live site to see a change —
-      // the draft renders at the URL, and the token IS the auth.
-      const res = await apiClient.post(
-        `/api/v1/cms/pages/${parseInt(id, 10)}/preview-link?ttl_hours=${parseInt(String(options.ttl), 10) || 24}`,
-        {},
-      );
-      const d = res.data as Record<string, any>;
-      const base = (config.apiUrl || process.env.SOLID_API_URL || '').replace(/\/$/, '');
-      const url = d.preview_url?.startsWith('http') ? d.preview_url : `${base}${d.preview_url}`;
+      // The page is untouched. This exists so nobody has to publish to a live
+      // site to see a change: the draft renders at the URL, and the link IS the auth.
+      const d = await mintOwnerPreview(parseInt(id, 10), parseInt(String(options.ttl), 10) || 24);
+      const url = d.url;
 
       if (isJsonOutput(options)) {
         spinner.stop();

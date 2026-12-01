@@ -441,6 +441,13 @@ nestCommand
     }
   });
 
+/** PURE. The two commands that follow a promote, or null without a page id. */
+export function promoteNext(data: Record<string, any>): { preview: string; publish: string } | null {
+  const id = Number(data && data.page_id);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  return { preview: `solid drafts preview ${id}`, publish: `solid publish ${id}` };
+}
+
 nestCommand
   .command('promote <import_id>')
   .description('Move a sandbox Nest drop onto a real site (still a draft — publish separately)')
@@ -450,7 +457,8 @@ nestCommand
   .option('--json', 'machine-readable output')
   .action(async (importId: string, flags: { site?: string; subdomain?: string; customDomain?: string; json?: boolean }) => {
     requireAuth();
-    const spinner = flags.json ? null : ora(`Promoting ${importId}…`).start();
+    const json = isJsonOutput(flags);
+    const spinner = json ? null : ora(`Promoting ${importId}…`).start();
     try {
       const destination: Record<string, unknown> = {};
       if (flags.site && /^\d+$/.test(flags.site)) destination.site_id = Number(flags.site);
@@ -460,8 +468,11 @@ nestCommand
       const res = await apiClient.post(`/api/v1/cli/ant/imports/${importId}/promote`, { destination });
       const data = res.data as Record<string, any>;
 
-      if (flags.json) {
-        console.log(JSON.stringify(data));
+      // ⛔ The answer named no next step ("Publish when ready."), so an agent had to
+      // guess the command (clean-room run, 2026-11-30). It names it, both ways.
+      const next = promoteNext(data);
+      if (json) {
+        console.log(JSON.stringify({ ...data, ...(next ? { next } : {}) }));
         return;
       }
 
@@ -474,7 +485,11 @@ nestCommand
       if (data.custom_domain) console.log(ui.label('Custom domain', String(data.custom_domain)));
       console.log(ui.label('Mode', String(data.mode ?? '—')));
       console.log('');
-      console.log(chalk.dim("  It's a draft on your site. Publish when ready."));
+      console.log(chalk.dim("  It's a draft on your site. Nothing is live yet."));
+      if (next) {
+        console.log(chalk.dim(`  Look first: ${next.preview}`));
+        console.log(chalk.dim(`  Make it live: ${next.publish}`));
+      }
     } catch (error) {
       if (spinner) spinner.fail(chalk.red('Promote failed'));
       // fail() emits the standard error envelope under --json and the red

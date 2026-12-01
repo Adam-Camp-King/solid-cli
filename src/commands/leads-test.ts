@@ -47,6 +47,38 @@ export function testLeadBody(input: TestLeadInput, fallbackEmail?: string): Reco
   return body;
 }
 
+/**
+ * PURE. The address a test lead is sent as when none is given: the person's OWN mailbox,
+ * plus-addressed so it is new to the CRM every time.
+ *
+ * ⛔ It used to be the person's own address as is (clean-room run, 2026-11-30). The form
+ * matches an existing contact by email, and the person running the test is usually in
+ * their own CRM already, so the test became a [TEST] note on THAT contact (one with real
+ * orders) and no test contact existed, while the clean-up line said to delete the contact.
+ * A plus-address still delivers to the same mailbox and always makes a new contact.
+ */
+export function testLeadEmail(ownEmail: string | undefined, stamp: string): string | undefined {
+  const at = (ownEmail || '').trim().lastIndexOf('@');
+  if (at <= 0) return undefined;
+  const own = ownEmail!.trim();
+  const local = own.slice(0, at);
+  const tag = `solid-test-${stamp}`;
+  return `${local}${local.includes('+') ? '.' : '+'}${tag}${own.slice(at)}`;
+}
+
+/** PURE. How to find and remove what a test left behind. */
+export function testLeadCleanUp(sentEmail: string | undefined, generated: boolean): { clean_up: string; caution?: string } {
+  if (generated && sentEmail) {
+    return { clean_up: `solid crm contacts search "${sentEmail}"   then   solid crm contacts delete <id>` };
+  }
+  return {
+    clean_up: `solid crm contacts --source ${TEST_LEAD_SOURCE}   then   solid crm contacts delete <id>`,
+    caution: 'The address or phone you gave may already belong to a contact. If it does, the test '
+      + 'was added to THAT contact as a [TEST] note and no new contact was made: do not delete it. '
+      + `Only a contact with source ${TEST_LEAD_SOURCE} is the test's own.`,
+  };
+}
+
 /** PURE. The site's own form address for a company, or null when it has no public site. */
 export function siteLeadUrl(sites: SiteRow[], companyId: number, siteRef?: SiteRow): string | null {
   const origin = siteCanonicalOrigin(siteRef ?? primarySite(sites));
@@ -56,7 +88,7 @@ export function siteLeadUrl(sites: SiteRow[], companyId: number, siteRef?: SiteR
 export const leadsTestCommand = new Command('test')
   .description('Send ONE labelled TEST lead through your live website form — proves the form, the CRM and the alerts without filing a real lead')
   .option('--name <name>', 'Name on the test lead', 'Test Lead')
-  .option('--email <email>', 'Email on the test lead (default: your own, so a visitor copy comes to you)')
+  .option('--email <email>', 'Email on the test lead (default: your own, plus-addressed — e.g. you+solid-test-…@ — so the copy reaches you and a NEW test contact is made)')
   .option('--phone <phone>', 'Phone on the test lead')
   .option('--message <text>', 'Message on the test lead')
   .option('--via <door>', 'site | api — post to the site\'s own form address (default) or straight to the API', 'site')
@@ -73,7 +105,11 @@ export const leadsTestCommand = new Command('test')
     if (!companyId) return stop('No company selected. Run `solid switch`, or `solid auth login`.');
     if (!['site', 'api'].includes(String(opts.via))) return stop('--via takes site or api.');
 
-    const body = testLeadBody(opts, config.userEmail);
+    const generatedEmail = opts.email || opts.phone
+      ? undefined
+      : testLeadEmail(config.userEmail, new Date().toISOString().replace(/\D/g, '').slice(0, 14));
+    const body = testLeadBody(opts, generatedEmail);
+    const cleanUp = testLeadCleanUp(body.email, Boolean(generatedEmail));
     let via: 'site' | 'api' = opts.via === 'api' ? 'api' : 'site';
     let posted_to = '';
     let reply: Record<string, any> = {};
@@ -132,7 +168,7 @@ export const leadsTestCommand = new Command('test')
       ...(fellBack ? { fell_back_to_api: fellBack } : {}),
       where_to_look: `Your CRM: a contact with source ${TEST_LEAD_SOURCE}, and a [TEST] note on it. `
         + 'Your alerts: whatever new-lead alerts the business has on, each one labelled TEST.',
-      clean_up: 'solid crm contacts search "Test Lead"   then   solid crm contacts delete <id>',
+      ...cleanUp,
       ...(labelled ? {} : {
         warning: 'The reply did not say test: true. This lead may have been filed as a REAL lead — '
           + 'find it in the CRM and delete it, and check the backend is current.',
@@ -149,6 +185,7 @@ export const leadsTestCommand = new Command('test')
     console.log('');
     console.log(`  Look for: ${out.where_to_look}`);
     console.log(`  Remove:   ${chalk.cyan(out.clean_up)}`);
+    if (cleanUp.caution) console.log(chalk.yellow(`  ${cleanUp.caution}`));
     if (!labelled) console.log(chalk.yellow(`\n  ${out.warning}`));
   });
 
