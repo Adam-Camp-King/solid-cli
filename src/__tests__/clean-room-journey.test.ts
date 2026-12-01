@@ -353,3 +353,13 @@ describe('14. a guide that lives on the server says to sign in, by name', () => 
     expect(backendOnlyTopic('import my website')).toBeNull();
   });
 });
+
+describe('15. an import can be undone from the CLI, and only on purpose', () => {
+  it('solid nest rollback <import_id> exists and needs --confirm to act', () => {
+    const rb = nestCommand.commands.find((c) => c.name() === 'rollback');
+    expect(rb).toBeDefined();
+    const text = help(rb!);
+    expect(text).toMatch(/--confirm/);
+    expect(text).toMatch(/put the brand back/);
+  });
+});

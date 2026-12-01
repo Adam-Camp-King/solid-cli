@@ -441,6 +441,49 @@ nestCommand
     }
   });
 
+nestCommand
+  .command('rollback <import_id>')
+  .description('Undo an import: remove its page and everything it added, and put the brand back as it was')
+  .option('--confirm', 'Do it. Without this, it only says what would be undone.')
+  .option('--json', 'machine-readable output')
+  .action(async (importId: string, flags: { confirm?: boolean; json?: boolean }) => {
+    requireAuth();
+    const json = isJsonOutput(flags);
+    try {
+      if (!flags.confirm) {
+        const r = (await apiClient.post('/api/v1/ada/cli-dispatch', {
+          verb: 'nest.get', args: { import_id: importId },
+        })).data as Record<string, any>;
+        const imp = (r?.result?.import ?? r?.result ?? r) as Record<string, any>;
+        const c = (imp?.created_entities ?? {}) as Record<string, any>;
+        const plan = {
+          ok: true, would_undo: true, import_id: importId,
+          page: c.page?.id ?? null,
+          services: (c.services ?? []).length, widgets: (c.widgets ?? []).length,
+          flows: (c.flows ?? []).length, kb_entries: (c.kb_entries ?? []).length,
+          brand_restored: Boolean(c.brand_applied || c.brand_updated),
+          run: `solid nest rollback ${importId} --confirm`,
+        };
+        if (json) { console.log(JSON.stringify(plan)); return; }
+        console.log(`  Would undo import ${importId}: page ${plan.page ?? '—'}, ${plan.services} services, `
+          + `${plan.widgets} widgets, ${plan.flows} flows${plan.brand_restored ? ', and put the brand back' : ''}.`);
+        console.log(chalk.dim(`  Do it: ${plan.run}`));
+        return;
+      }
+      const res = (await apiClient.post('/api/v1/ada/cli-dispatch', {
+        verb: 'nest.rollback', args: { import_id: importId }, confirm: true, require_confirm: true,
+      })).data as Record<string, any>;
+      const r = (res?.result ?? res) as Record<string, any>;
+      if (json) { console.log(JSON.stringify(r)); return; }
+      const rb = (r.rolled_back ?? {}) as Record<string, any>;
+      console.log(chalk.green(`  Undone: ${importId}`));
+      console.log(chalk.dim(`  Removed page ${rb.page ? 'yes' : 'no'}, ${rb.services ?? 0} services, ${rb.widgets ?? 0} widgets, `
+        + `${rb.flows ?? 0} flows; brand settings put back: ${rb.brand_keys_restored ?? 0}.`));
+    } catch (error) {
+      emitErrorAndExit(error);
+    }
+  });
+
 /** PURE. The two commands that follow a promote, or null without a page id. */
 export function promoteNext(data: Record<string, any>): { preview: string; publish: string } | null {
   const id = Number(data && data.page_id);
@@ -486,6 +529,12 @@ nestCommand
       console.log(ui.label('Mode', String(data.mode ?? '—')));
       console.log('');
       console.log(chalk.dim("  It's a draft on your site. Nothing is live yet."));
+      // ⛔ Promote changes the whole business, not just this page (its brand, and the
+      // services and widgets the import brought). Say it, and the undo, every time.
+      if (data.changed_for_the_whole_business) {
+        console.log(chalk.yellow(`  Also: ${data.changed_for_the_whole_business}`));
+      }
+      if (data.undo?.cli) console.log(chalk.dim(`  Undo all of it: ${data.undo.cli}`));
       if (next) {
         console.log(chalk.dim(`  Look first: ${next.preview}`));
         console.log(chalk.dim(`  Make it live: ${next.publish}`));
