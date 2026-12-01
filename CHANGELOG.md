@@ -4,6 +4,36 @@ All notable changes to `@solidnumber/cli` will be documented in this file.
 
 ## [Unreleased]
 
+## [2.34.2] — 2026-11-30
+
+**A new builder gets through without help: eight places the clean-room run got stuck, fixed.**
+
+- **Preview links you can open.** `solid drafts preview`, `solid pages preview` and `solid sandbox
+  preview` used to print an API path that answered with the page as JSON. They now make the
+  link through `page.preview_url`: the page on the business's own site with the draft in place,
+  or the Solid# app viewer when the site has no live address yet.
+- **`solid leads test` never lands on a real customer.** It used your own email, so when you
+  were already a contact the test became a note on your own record and the clean-up line said
+  to delete that contact. It now sends as a fresh plus-address of your mailbox
+  (`you+solid-test-<time>@…`), and the clean-up line names that exact address. A test sent with
+  your own `--email` warns not to delete a contact it matched.
+- **An unreadable folder says so.** Started in a folder the terminal cannot read (a protected
+  Desktop folder, or one that was deleted), every command, `auth login` and `--help` included,
+  died with a Node stack trace. It now says what is wrong and how to move.
+- **`solid publish` says where the page is live**, first, instead of printing the whole page
+  record. When the site has no working address it says the page is live but nobody can reach
+  it yet, and what to run.
+- **`solid nest promote` names the next two commands:** `solid drafts preview <id>`, then
+  `solid publish <id>`. It honours the global `--json`.
+- **`solid domains list --json` is the sites and their addresses,** with `reachable` for each
+  site (130 KB to 2.8 KB on four sites). `--full` keeps every field. The text view says when
+  every address a site has is switched off.
+- **`solid how-to build-a-business` signed out** says the guide comes from your business's
+  account and to sign in, instead of quietly showing other topics.
+- **`solid payment terminal` charges once on a retry.** One key per payment, sent in the body
+  and as the `Idempotency-Key` header; when the terminal does not answer, it prints the key and
+  `--key <key>` replays the same payment.
+
 ## [2.34.1] — 2026-11-15
 
 **`solid app publish` says up front when hosted apps are off for this business.**

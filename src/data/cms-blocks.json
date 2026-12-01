@@ -3,8 +3,8 @@
     "version": "synced-from-live-1",
     "source": "solid-backend/schemas/block_schema.py (served live at GET /api/v1/cms/pages/schema)",
     "extracted_from": "block types, props, list item fields, allowed values and examples: solid-backend/schemas/block_schema.py + block_shapes.py (scripts/sync-block-schema.ts); component names and categories: kept by hand",
-    "synced_at": "2026-10-04",
-    "note": "OFFLINE FALLBACK. `solid schema pages` fetches the live schema first and only uses this file when the API is unreachable \u2014 output says so. GENERATED: run `npx ts-node scripts/sync-block-schema.ts`, do not edit."
+    "synced_at": "2026-12-01",
+    "note": "OFFLINE FALLBACK. `solid schema pages` fetches the live schema first and only uses this file when the API is unreachable — output says so. GENERATED: run `npx ts-node scripts/sync-block-schema.ts`, do not edit."
   },
   "envelope": {
     "sections": "array of block objects",
@@ -74,7 +74,7 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "items": "AccordionItem[] \u2014 { id, title, content }",
+        "items": "AccordionItem[] — { id, title, content }",
         "allowMultiple": "boolean"
       },
       "example": {
@@ -91,7 +91,7 @@
       "example_source": "live",
       "shows_when": "items has at least one entry",
       "items": {
-        "items": "{id, title, content} \u2014 all three; content is plain text"
+        "items": "{id, title, content} — all three; content is plain text"
       }
     },
     {
@@ -106,7 +106,7 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "items": "ComparisonItem[] \u2014 { before, after, caption }"
+        "items": "ComparisonItem[] — { before, after, caption }"
       },
       "example": {
         "type": "before-after",
@@ -139,9 +139,9 @@
         "tiles"
       ],
       "props": {
-        "tiles": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "heading": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "subheading": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it"
+        "tiles": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "heading": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "subheading": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       }
     },
     {
@@ -157,7 +157,7 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "posts": "BlogPost[] \u2014 { id, title, excerpt, image, href }",
+        "posts": "BlogPost[] — { id, title, excerpt, image, href }",
         "viewAllLink": "string",
         "viewAllText": "string"
       },
@@ -175,9 +175,9 @@
         ]
       },
       "example_source": "live",
-      "shows_when": "posts has at least one entry \u2014 it does not fetch posts itself",
+      "shows_when": "posts has at least one entry — it does not fetch posts itself",
       "items": {
-        "posts": "{id, title, excerpt, image?, date?, category?, slug?} \u2014 the link is /blog/<slug>"
+        "posts": "{id, title, excerpt, image?, date?, category?, slug?} — the link is /blog/<slug>"
       }
     },
     {
@@ -195,8 +195,8 @@
         "title": "string",
         "subtitle": "string",
         "services": "string[]",
-        "calendar_url": "unknown \u2014 accepted by the backend validator; the frontend block does not read it",
-        "slot_duration": "unknown \u2014 accepted by the backend validator; the frontend block does not read it"
+        "calendar_url": "unknown — accepted by the backend validator; the frontend block does not read it",
+        "slot_duration": "unknown — accepted by the backend validator; the frontend block does not read it"
       },
       "notes": "Pulls missing services from company context.",
       "example": {
@@ -204,7 +204,7 @@
         "title": "Book a visit"
       },
       "example_source": "live",
-      "shows_when": "always \u2014 it reads the business's real services and times",
+      "shows_when": "always — it reads the business's real services and times",
       "items": {
         "services": "a list of plain strings, used only as suggestions"
       }
@@ -222,7 +222,7 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "hours": "DayHours[] \u2014 { day, open, close, closed }"
+        "hours": "DayHours[] — { day, open, close, closed }"
       },
       "notes": "If `hours` omitted, parses free-text hours from company context.",
       "example": {
@@ -231,7 +231,7 @@
         "hours": [
           {
             "day": "Monday",
-            "hours": "8am \u2013 6pm"
+            "hours": "8am – 6pm"
           },
           {
             "day": "Sunday",
@@ -242,7 +242,7 @@
       "example_source": "live",
       "shows_when": "hours has an entry (left off, it reads the business's own hours if set)",
       "items": {
-        "hours": "a LIST of {day, hours} \u2014 day is the full name ('Monday'); hours is text ('8am \u2013 6pm', or 'Closed')"
+        "hours": "a LIST of {day, hours} — day is the full name ('Monday'); hours is text ('8am – 6pm', or 'Closed')"
       }
     },
     {
@@ -258,7 +258,7 @@
       "required": [],
       "props": {
         "chat_id": "string",
-        "agent_id": "unknown \u2014 accepted by the backend validator; the frontend block does not read it",
+        "agent_id": "unknown — accepted by the backend validator; the frontend block does not read it",
         "position": "\"bottom-right\" | \"bottom-left\"",
         "greeting": "string",
         "primaryColor": "string"
@@ -276,19 +276,19 @@
         "title"
       ],
       "props": {
-        "title": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "eyebrow": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "subtitle": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "primaryCta": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "secondaryCta": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "asset": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "primaryCtaText": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "primaryCtaHref": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "secondaryCtaText": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "secondaryCtaHref": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "assetSrc": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "assetAlt": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "assetAlignment": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it"
+        "title": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "eyebrow": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "subtitle": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "primaryCta": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "secondaryCta": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "asset": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "primaryCtaText": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "primaryCtaHref": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "secondaryCtaText": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "secondaryCtaHref": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "assetSrc": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "assetAlt": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "assetAlignment": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       }
     },
     {
@@ -308,9 +308,9 @@
         "email": "string",
         "phone": "string",
         "address": "string",
-        "fields": "unknown \u2014 accepted by the backend validator; the frontend block does not read it",
-        "submit_text": "unknown \u2014 accepted by the backend validator; the frontend block does not read it",
-        "post_url": "unknown \u2014 accepted by the backend validator; the frontend block does not read it"
+        "fields": "unknown — accepted by the backend validator; the frontend block does not read it",
+        "submit_text": "unknown — accepted by the backend validator; the frontend block does not read it",
+        "post_url": "unknown — accepted by the backend validator; the frontend block does not read it"
       },
       "notes": "The form sends a lead to this business with no setup. Extra fields arrive inside the message. Leave post_url off unless the form must go somewhere else.",
       "example": {
@@ -333,9 +333,9 @@
         ]
       },
       "example_source": "live",
-      "shows_when": "always \u2014 with nothing set it is a working form: name, email, phone, subject, message",
+      "shows_when": "always — with nothing set it is a working form: name, email, phone, subject, message",
       "items": {
-        "fields": "a name ('email') or {name, label?, type?, required?, placeholder?, options?} \u2014 type is text, email, tel, number, textarea or select; giving options makes it a select"
+        "fields": "a name ('email') or {name, label?, type?, required?, placeholder?, options?} — type is text, email, tel, number, textarea or select; giving options makes it a select"
       }
     },
     {
@@ -350,7 +350,7 @@
         "ctaText": "string",
         "ctaLink": "string"
       },
-      "notes": "targetDate is an ISO date and time, e.g. 2026-12-01T09:00:00Z. With no title it reads 'Coming Soon' \u2014 set title and subtitle.",
+      "notes": "targetDate is an ISO date and time, e.g. 2026-12-01T09:00:00Z. With no title it reads 'Coming Soon' — set title and subtitle.",
       "example": {
         "type": "countdown",
         "title": "Doors open",
@@ -382,7 +382,7 @@
           "solid"
         ]
       },
-      "notes": "A button shows only when its link goes somewhere \u2014 not empty and not '#'.",
+      "notes": "A button shows only when its link goes somewhere — not empty and not '#'.",
       "example": {
         "type": "cta",
         "title": "Ready when you are",
@@ -437,7 +437,7 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "faqs": "FAQItem[] \u2014 { id, question, answer }"
+        "faqs": "FAQItem[] — { id, question, answer }"
       },
       "example": {
         "type": "faq",
@@ -453,7 +453,7 @@
       "example_source": "live",
       "shows_when": "faqs has at least one entry",
       "items": {
-        "faqs": "{id, question, answer} \u2014 the prop is faqs, not items"
+        "faqs": "{id, question, answer} — the prop is faqs, not items"
       }
     },
     {
@@ -469,7 +469,7 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "features": "Feature[] \u2014 { icon, title, description }",
+        "features": "Feature[] — { icon, title, description }",
         "columns": "2 | 3 | 4",
         "backgroundColor": "string"
       },
@@ -505,7 +505,7 @@
       "example_source": "live",
       "shows_when": "features has an entry (left empty, it lists the business's own services if it has any)",
       "items": {
-        "features": "{icon, title, description} \u2014 icon is one of: Zap, Shield, Star, Rocket, Users, BarChart, Lock, Globe, Sparkles, Award, Hammer, Wrench, HardHat, Ruler, PaintRoller, Paintbrush, Drill, Building2, House, Truck, TreePine, Car, Package, Heart, Scissors, Utensils, Stethoscope, CircleCheck, Clock, MapPin, Phone, Calendar. Exact capitals; an unknown name shows Zap."
+        "features": "{icon, title, description} — icon is one of: Zap, Shield, Star, Rocket, Users, BarChart, Lock, Globe, Sparkles, Award, Hammer, Wrench, HardHat, Ruler, PaintRoller, Paintbrush, Drill, Building2, House, Truck, TreePine, Car, Package, Heart, Scissors, Utensils, Stethoscope, CircleCheck, Clock, MapPin, Phone, Calendar. Exact capitals; an unknown name shows Zap."
       }
     },
     {
@@ -519,7 +519,7 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "images": "GalleryImage[] \u2014 { id, src, alt, caption }",
+        "images": "GalleryImage[] — { id, src, alt, caption }",
         "columns": "2 | 3 | 4",
         "layout": "\"grid\" | \"masonry\""
       },
@@ -548,7 +548,7 @@
       "example_source": "live",
       "shows_when": "images has at least one entry",
       "items": {
-        "images": "{url, alt?, caption?} \u2014 the field is url, not src"
+        "images": "{url, alt?, caption?} — the field is url, not src"
       }
     },
     {
@@ -566,7 +566,7 @@
         "subtitle": "string",
         "overallRating": "number",
         "totalReviews": "number",
-        "reviews": "Review[] \u2014 { author, rating, text, date }"
+        "reviews": "Review[] — { author, rating, text, date }"
       },
       "notes": "Leave reviews off to show the business's connected Google reviews.",
       "example": {
@@ -576,7 +576,7 @@
       "example_source": "live",
       "shows_when": "reviews has an entry, or the business has Google reviews connected",
       "items": {
-        "reviews": "{id, author, rating, text, date?} \u2014 date is shown as written"
+        "reviews": "{id, author, rating, text, date?} — date is shown as written"
       }
     },
     {
@@ -595,7 +595,7 @@
         "textColor": "string",
         "buttonColor": "string",
         "alignment": "\"left\" | \"center\" | \"right\"",
-        "backgroundVideo": "string (url, direct .mp4/.webm \u2014 plays muted, looping, inline behind the content)",
+        "backgroundVideo": "string (url, direct .mp4/.webm — plays muted, looping, inline behind the content)",
         "backgroundVideoPoster": "string (url, image shown until the video plays)"
       },
       "enums": {
@@ -610,7 +610,7 @@
           "right"
         ]
       },
-      "notes": "The button always shows; with no ctaText it reads 'Get Started' \u2014 set ctaText and ctaLink. backgroundStyle is worked out when left off: solid if backgroundColor is set, image if backgroundImage is.",
+      "notes": "The button always shows; with no ctaText it reads 'Get Started' — set ctaText and ctaLink. backgroundStyle is worked out when left off: solid if backgroundColor is set, image if backgroundImage is.",
       "example": {
         "type": "hero",
         "title": "Roof repairs, done in a day",
@@ -635,14 +635,14 @@
         "title": "string",
         "subtitle": "string",
         "primaryCTA": "string",
-        "primaryLink": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
+        "primaryLink": "unknown — listed by the live schema; the bundled CLI data has no type for it",
         "secondaryCTA": "string",
         "backgroundImage": "string (url)",
         "showVideoButton": "boolean",
-        "backgroundVideo": "string (url, direct .mp4/.webm \u2014 plays muted, looping, inline behind the content)",
+        "backgroundVideo": "string (url, direct .mp4/.webm — plays muted, looping, inline behind the content)",
         "backgroundVideoPoster": "string (url, image shown until the video plays)"
       },
-      "notes": "primaryCTA is the button's WORDS (a string); primaryLink is where it goes (default /contact). secondaryCTA shows only with showVideoButton: true, and it goes nowhere \u2014 leave it off.",
+      "notes": "primaryCTA is the button's WORDS (a string); primaryLink is where it goes (default /contact). secondaryCTA shows only with showVideoButton: true, and it goes nowhere — leave it off.",
       "example": {
         "type": "hero-image",
         "title": "Kitchens built to be used",
@@ -668,9 +668,9 @@
         "subtitle": "string",
         "features": "string[]",
         "primaryCTA": "string",
-        "primaryLink": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
+        "primaryLink": "unknown — listed by the live schema; the bundled CLI data has no type for it",
         "imageUrl": "string",
-        "backgroundVideo": "string (url, direct .mp4/.webm \u2014 plays muted, looping, inline behind the content)",
+        "backgroundVideo": "string (url, direct .mp4/.webm — plays muted, looping, inline behind the content)",
         "backgroundVideoPoster": "string (url, image shown until the video plays)"
       },
       "notes": "primaryCTA is the button's words (a string); primaryLink is where it goes (default /contact).",
@@ -690,7 +690,7 @@
       "example_source": "live",
       "shows_when": "title or subtitle",
       "items": {
-        "features": "a list of plain strings \u2014 not objects"
+        "features": "a list of plain strings — not objects"
       }
     },
     {
@@ -706,10 +706,10 @@
         "phrase"
       ],
       "props": {
-        "phrase": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "separator": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "speed": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "direction": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it"
+        "phrase": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "separator": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "speed": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "direction": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       }
     },
     {
@@ -726,8 +726,8 @@
       "required": [],
       "props": {
         "title": "string",
-        "logos": "Logo[] \u2014 { id, name, src }",
-        "grayscale": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it"
+        "logos": "Logo[] — { id, name, src }",
+        "grayscale": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
       "notes": "Logos are shown grey until hovered; grayscale: false shows them in colour.",
       "example": {
@@ -756,12 +756,12 @@
       ],
       "required": [],
       "props": {
-        "heading": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "text": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "href": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "cta": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "variant": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "captureRadius": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it"
+        "heading": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "text": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "href": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "cta": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "variant": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "captureRadius": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       }
     },
     {
@@ -792,15 +792,15 @@
       ],
       "required": [],
       "props": {
-        "heading": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "cards": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "title": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "body": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "href": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "asset": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "assetSrc": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "assetAlt": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "overlayText": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it"
+        "heading": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "cards": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "title": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "body": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "href": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "asset": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "assetSrc": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "assetAlt": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "overlayText": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       }
     },
     {
@@ -816,7 +816,7 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "tiers": "PricingTier[] \u2014 { name, price, period, description, features[], cta, ctaLink, highlighted }"
+        "tiers": "PricingTier[] — { name, price, period, description, features[], cta, ctaLink, highlighted }"
       },
       "notes": "highlighted: true adds a 'Most Popular' badge. Use only the business's real prices.",
       "example": {
@@ -840,7 +840,7 @@
       "example_source": "live",
       "shows_when": "tiers has at least one entry",
       "items": {
-        "tiers": "{name, price, period?, description, features, cta, ctaLink?, highlighted?} \u2014 features is a list of plain strings and MUST be present on every tier; price is shown as written, so include the currency sign; cta is the button's words"
+        "tiers": "{name, price, period?, description, features, cta, ctaLink?, highlighted?} — features is a list of plain strings and MUST be present on every tier; price is shown as written, so include the currency sign; cta is the button's words"
       }
     },
     {
@@ -856,7 +856,7 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "steps": "Step[] \u2014 { id, title, description }"
+        "steps": "Step[] — { id, title, description }"
       },
       "example": {
         "type": "process-steps",
@@ -875,7 +875,7 @@
       "example_source": "live",
       "shows_when": "steps has at least one entry",
       "items": {
-        "steps": "{title, description} \u2014 the step number is added for you"
+        "steps": "{title, description} — the step number is added for you"
       }
     },
     {
@@ -900,7 +900,7 @@
         "columns": "2 | 3 | 4",
         "show_prices": "boolean",
         "layout": "\"grid\" | \"list\"",
-        "product_ids": "unknown \u2014 accepted by the backend validator; the frontend block does not read it"
+        "product_ids": "unknown — accepted by the backend validator; the frontend block does not read it"
       },
       "notes": "Pulls products from company context."
     },
@@ -924,6 +924,29 @@
       "notes": "Escape hatch for imports (Nest/Ant). Use only when no native block fits the source markup. `html` is required."
     },
     {
+      "type": "restaurant-menu",
+      "component": "unknown (not in bundled CLI data)",
+      "category": "Uncategorized",
+      "aliases": [
+        "restaurantmenu"
+      ],
+      "required": [],
+      "props": {
+        "title": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "subtitle": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "location_id": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "show_ordering": "unknown — listed by the live schema; the bundled CLI data has no type for it"
+      },
+      "shows_when": "the business has a menu published to website or online (Bistro → Menu); otherwise the block shows nothing",
+      "notes": "Reads the menu itself: no items are written into the block. With online ordering on, guests send an order with a name and a phone and pay at pickup; the restaurant accepts it before it is made. Not `menu`, which is the product catalogue (products).",
+      "example": {
+        "type": "restaurant-menu",
+        "title": "Our menu",
+        "subtitle": "Made here, every day."
+      },
+      "example_source": "live"
+    },
+    {
       "type": "service-area",
       "component": "ServiceArea",
       "category": "Business Info",
@@ -937,7 +960,7 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "regions": "ServiceRegion[] \u2014 { id, name, description }",
+        "regions": "ServiceRegion[] — { id, name, description }",
         "mapEmbed": "string"
       },
       "notes": "Without mapEmbed (a Google Maps embed address) a placeholder is shown where the map goes.",
@@ -966,9 +989,9 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "stats": "Stat[] \u2014 { value, label, icon }"
+        "stats": "Stat[] — { value, label, icon }"
       },
-      "notes": "Any other icon name breaks the block \u2014 leave icon off when unsure.",
+      "notes": "Any other icon name breaks the block — leave icon off when unsure.",
       "example": {
         "type": "stats",
         "title": "By the numbers",
@@ -984,7 +1007,7 @@
       "example_source": "live",
       "shows_when": "stats has at least one entry",
       "items": {
-        "stats": "{id, value, label, icon?} \u2014 value is text ('1,200+'); icon is trending, users, globe or zap, or left off"
+        "stats": "{id, value, label, icon?} — value is text ('1,200+'); icon is trending, users, globe or zap, or left off"
       }
     },
     {
@@ -999,9 +1022,9 @@
         "items"
       ],
       "props": {
-        "items": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "heading": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "subheading": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it"
+        "items": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "heading": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "subheading": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       }
     },
     {
@@ -1015,8 +1038,8 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "members": "TeamMember[] \u2014 { id, name, role, image, bio }",
-        "columns": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it"
+        "members": "TeamMember[] — { id, name, role, image, bio }",
+        "columns": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
       "enums": {
         "columns": [
@@ -1039,7 +1062,7 @@
       "example_source": "live",
       "shows_when": "members has at least one entry",
       "items": {
-        "members": "{name, title?, bio?, photo_url?, email?, phone?} \u2014 note photo_url, with the underscore"
+        "members": "{name, title?, bio?, photo_url?, email?, phone?} — note photo_url, with the underscore"
       }
     },
     {
@@ -1050,7 +1073,7 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "testimonials": "Testimonial[] \u2014 { quote, author, role, avatar }"
+        "testimonials": "Testimonial[] — { quote, author, role, avatar }"
       },
       "notes": "When the business has Google reviews connected, those are shown INSTEAD of this list. Real words from real customers only.",
       "example": {
@@ -1070,7 +1093,7 @@
       "example_source": "live",
       "shows_when": "testimonials has an entry, or the business has Google reviews",
       "items": {
-        "testimonials": "{id, name, role, company, content, rating, avatar?} \u2014 rating is a whole number 1 to 5"
+        "testimonials": "{id, name, role, company, content, rating, avatar?} — rating is a whole number 1 to 5"
       }
     },
     {
@@ -1110,7 +1133,7 @@
         "content": "We have fixed roofs here since 1998.\n\n- Family owned\n- **Free** inspections"
       },
       "example_source": "live",
-      "shows_when": "always \u2014 with no content it is an empty band, so give it content"
+      "shows_when": "always — with no content it is an empty band, so give it content"
     },
     {
       "type": "text-mask-reveal",
@@ -1124,11 +1147,11 @@
         "text"
       ],
       "props": {
-        "text": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "media": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "mediaSrc": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "mediaType": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it",
-        "mediaPoster": "unknown \u2014 listed by the live schema; the bundled CLI data has no type for it"
+        "text": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "media": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "mediaSrc": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "mediaType": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "mediaPoster": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       }
     },
     {
@@ -1150,9 +1173,9 @@
         "thumbnailUrl": "string",
         "aspectRatio": "\"16:9\" | \"4:3\" | \"1:1\"",
         "autoplay": "boolean (browsers only autoplay muted video)",
-        "muted": "boolean (direct files; default true when autoplay \u2014 browsers only autoplay muted video)",
+        "muted": "boolean (direct files; default true when autoplay — browsers only autoplay muted video)",
         "loop": "boolean (direct files)",
-        "playsInline": "boolean (direct files; default true \u2014 required for inline autoplay on iOS)",
+        "playsInline": "boolean (direct files; default true — required for inline autoplay on iOS)",
         "controls": "boolean (direct files; default !autoplay)",
         "posterUrl": "string (url, direct files; shown before playback; falls back to thumbnailUrl)"
       },
