@@ -4,6 +4,17 @@ All notable changes to `@solidnumber/cli` will be documented in this file.
 
 ## [Unreleased]
 
+## [2.34.3] — 2026-11-30
+
+**Placing an import tells you everything it changed, and one command undoes it.**
+
+- **`solid nest promote` says what changed beyond the page.** Placing an import also applies its
+  colours, fonts and corners to the business's brand and can add services, widgets and a flow.
+  The promote answer now prints that in one sentence, and names the undo.
+- **`solid nest rollback <import_id>`.** On its own it lists what would be undone. With
+  `--confirm` it runs it: the page and everything the import added are removed, and the brand
+  goes back to what it was.
+
 ## [2.34.2] — 2026-11-30
 
 **A new builder gets through without help: eight places the clean-room run got stuck, fixed.**
