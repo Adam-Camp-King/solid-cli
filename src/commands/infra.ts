@@ -104,7 +104,7 @@ export const infraCommand = new Command('infra').description(
 // solid infra options — where pages, apps and server apps go; Solid# is the host
 infraCommand
   .command('options')
-  .description('What Solid# hosts for you (site, pages, AI, payments, apps) and the servers Solid# offers for an app that needs one')
+  .description('What you can build on Solid# and how: a website (no server), an app, a Solid# server, or your own server and how to connect it')
   .option('--json', 'Output as JSON')
   .action(async (options) => {
     await _infraDispatch('infrastructure.options', {}, options, 'Reading where your work runs...');

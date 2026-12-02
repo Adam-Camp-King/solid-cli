@@ -422,7 +422,7 @@ never as a promise.
 - AI: SmartRouter (8 providers, 21 task types), CognitiveLimiter (9 safety layers), PromptGuard (5 security tiers)
 - Voice: Twilio + AI real-time streaming with function calling
 - Payments: Processor-agnostic adapter pattern (Stripe, Square, PayPal) — businesses connect their own processor
-- Infrastructure (Solid#'s own, run by Solid#): DigitalOcean, Docker, Caddy. Solid# hosts each business's site, pages, AI, payments and apps; a developer whose app needs its own server can get one from Solid# (`solid infra options`).
+- Infrastructure (Solid#'s own, run by Solid#): DigitalOcean, Docker, Caddy. Solid# hosts each business's site, pages, AI, payments and apps; a website or web demo needs no server. A developer whose app needs its own server can get one from Solid# or use their own (we prefer DigitalOcean; any host works): `solid infra options` shows both and how to connect.
 - Protocols: MCP, llms.txt, Schema.org, OpenAPI 3.1
 - Platform: multi-tenant runtime with row-level isolation, 2,297 REST endpoints, 32 AI agents, and a separate pool of Celery task functions for background work
 
