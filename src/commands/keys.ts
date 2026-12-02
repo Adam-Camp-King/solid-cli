@@ -11,6 +11,9 @@ import chalk from 'chalk';
 import { config } from '../lib/config';
 import { apiClient } from '../lib/api-client';
 import { isJsonOutput } from '../lib/json-output';
+import axios from 'axios';
+import { getResolvedApiUrl } from '../lib/api-client';
+import { lastFour, normalizeCode, validVarName, writeEnvVar } from '../lib/claim-key';
 
 function requireAuth() {
   if (!config.isLoggedIn()) {
@@ -192,3 +195,44 @@ __appendExamplesKeys(keysCommand, [
   { cmd: 'solid keys rotate <id>', why: 'Issue replacement; deprecate old' },
   { cmd: 'solid keys rotate <id> --add-scope verbs:write', why: 'Replace a key with one that also has verbs:write' },
 ]);
+
+// solid keys claim <code> — spend a one-time claim code; the key goes into a file, never on screen.
+keysCommand
+  .command('claim <code>')
+  .description('Spend a one-time claim code from the business owner: the API key is saved, never printed')
+  .option('--env-file <file>', 'Write the key into this env file (created if missing, readable by you only)')
+  .option('--var <name>', 'The variable name in the env file', 'SOLID_API_KEY')
+  .action(async (rawCode: string, options: { envFile?: string; var: string }) => {
+    const code = normalizeCode(rawCode);
+    if (!code) {
+      console.error(chalk.red('That is not a claim code. It looks like XXXX-XXXX; ask the business owner for one.'));
+      process.exit(2);
+    }
+    if (!validVarName(options.var)) {
+      console.error(chalk.red(`--var must be a variable name (letters, digits, _): "${options.var}"`));
+      process.exit(2);
+    }
+    let key: string;
+    let companyId: number | undefined;
+    try {
+      // Signed out on purpose: the code is the only credential, so no saved sign-in is sent with it.
+      const res = await axios.post(`${getResolvedApiUrl()}/api/v1/cli/api-keys/redeem`, { code },
+        { headers: { 'Content-Type': 'application/json' }, timeout: 30000 });
+      key = String(res.data?.key || '');
+      companyId = res.data?.company_id;
+      if (!key) throw new Error('no key in the answer');
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail || err?.message || 'The claim did not work.';
+      console.error(chalk.red(String(detail)));
+      process.exit(1);
+    }
+    if (options.envFile) {
+      writeEnvVar(options.envFile, options.var, key);
+      console.log(`API key saved to ${options.envFile} as ${options.var} (${lastFour(key)})`);
+    } else {
+      config.logout();
+      config.accessToken = key;
+      if (companyId) config.companyId = companyId;
+      console.log(`API key saved to the Solid# CLI's sign-in (${lastFour(key)})`);
+    }
+  });
