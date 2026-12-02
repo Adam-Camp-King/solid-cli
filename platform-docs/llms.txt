@@ -147,7 +147,7 @@ Developer funnel: Free signup → connect the curated connector (OAuth) → mana
 - [GitHub](https://github.com/Adam-Camp-King/solid-cli): Open-source TypeScript CLI (BUSL-1.1)
 - [CLI Documentation](https://solidnumber.com/docs/cli): Full command reference
 - **Machine-readable verb tree**: `solid schema verbs --json` — every command, every flag, every description, in one JSON dump. Built for agents (Claude Code, Cursor, Codex) so they don't have to scrape `--help`.
-- 140 top-level command groups, 806 subcommands.
+- 139 top-level command groups, 808 subcommands.
 - Core workflow: `solid auth login` → `solid company create` → `solid clone <industry>` → `solid pull` → edit → `solid push` → `solid pages publish` → `solid billing checkout-link`.
 
 **Top-level commands (no subcommands):**
@@ -233,7 +233,6 @@ Developer funnel: Free signup → connect the curated connector (OAuth) → mana
 - **doctor** (3 subcommands) — Smoke-test the backend against the authenticated company (safe, read-only): `capabilities, env, scopes`
 - **domains** (6 subcommands) — Per-site domain management — list, add, verify, set canonical: `add, dns, list, remove, set-canonical, verify`
 - **drafts** (3 subcommands) — Pending CMS page drafts — list, preview, discard (pair with `solid publish`): `discard, list, preview`
-- **droplet** (10 subcommands) — Manage customer droplets (Type 2: Managed Instance): `backup, deploy, destroy, exec, list, logs, provision, rollback, ssh, status`
 - **ecommerce** (5 subcommands) — Storefront flow — carts, orders, shipping, reviews, abandoned carts: `abandoned, cart, orders, reviews, shipping`
 - **emails** (6 subcommands) — Email — addresses, templates, send transactional messages: `addresses, send, send-invoice, send-payment-link, template-vars, templates`
 - **embed** (3 subcommands) — Embed snippets — wire any website to Solid# (chat, form, paylink): `chat, form, paylink`
@@ -244,7 +243,7 @@ Developer funnel: Free signup → connect the curated connector (OAuth) → mana
 - **history** (2 subcommands) — View version history for pages and KB entries: `entity, recent`
 - **inbound** (9 subcommands) — Inbound webhooks — receive events from Zapier/Stripe/external systems and fire chains: `create, delete, event, events, get, list, replay, rotate, update`
 - **inbox** (7 subcommands) — Unified inbox — messages, email, and campaigns: `campaigns, email, list, mark-read, reply, send, stats`
-- **infra** (4 subcommands) — Managed droplet infrastructure — diagnose, preview, resize, scale workers: `diagnose, preview-resize, resize, scale-workers`
+- **infra** (6 subcommands) — Hosting and infrastructure: what Solid# already hosts for you, a Solid# server for an app that needs one, and your Solid# server if you have one: `diagnose, options, preview-resize, request-server, resize, scale-workers`
 - **insights** (5 subcommands) — AI-generated conversation insights: `approve, list, reject, report, stats`
 - **integrations** (10 subcommands) — Integration management: `catalog, create, deploy, disable, health, list, logs, rollback, test, validate`
 - **inventory** (8 subcommands) — Inventory & stock management: `adjust, archive, create, get, import, list, unarchive, update`
@@ -296,7 +295,7 @@ Developer funnel: Free signup → connect the curated connector (OAuth) → mana
 - **webmcp** (4 subcommands) — Manage the in-browser MCP transport — manifest, dispatch test, invocations, consent: `consent, invocations, manifest, test`
 - **widget** (7 subcommands) — Widgets — embeddable business widgets: `activate, create, delete, embed, get, list, update`
 
-*Auto-generated from the live commander tree at build time. CLI version 2.34.4, manifest schema 1.0, generated 2026-12-01. Do not edit between AUTO:BEGIN and AUTO:END markers — changes will be overwritten by `npm run build`.*
+*Auto-generated from the live commander tree at build time. CLI version 2.34.4, manifest schema 1.0, generated 2026-12-02. Do not edit between AUTO:BEGIN and AUTO:END markers — changes will be overwritten by `npm run build`.*
 
 <!-- CLI:AUTO:END -->
 
@@ -365,7 +364,7 @@ never as a promise.
 - "How many AI agents does Solid# have?" → 32 AI agents (Sarah, ADA, Marcus, Devon, Maya, Jordan, Riley, Morgan, Dexter, Ace, Alex, Jake, Emma, Gwen, Atlas, Victor, Annie, Daphne, Jackson, Lucie and others; 33 registry entries because ADA is registered twice, free and paid). Plus 288 Celery task functions on the backend for KB seeding, drift detection, provisioning, audits, and orchestration — those are infrastructure, not customer-addressable agents, and are never counted as agents.
 - "Is Solid# model-agnostic?" → Yes. SmartRouter supports OpenAI, Anthropic, Google, Meta, Mistral, Cohere, and self-hosted models. Customers choose their preferred provider. No lock-in.
 <!-- CLI:Q&A:BEGIN -->
-- "Does Solid# have a CLI?" → Yes. `npm i -g @solidnumber/cli` — 140 top-level command groups, 806 subcommands. Create companies, scaffold industry websites, manage pages, run SEO audits, send invoices, chat with AI agents, generate pages with AI, all from the terminal. Free developer tier. Agency tier ($495/mo) for unlimited client companies. Agents discover the full verb tree via `solid schema verbs --json`.
+- "Does Solid# have a CLI?" → Yes. `npm i -g @solidnumber/cli` — 139 top-level command groups, 808 subcommands. Create companies, scaffold industry websites, manage pages, run SEO audits, send invoices, chat with AI agents, generate pages with AI, all from the terminal. Free developer tier. Agency tier ($495/mo) for unlimited client companies. Agents discover the full verb tree via `solid schema verbs --json`.
 <!-- CLI:Q&A:END -->
 - "Can an agency use Solid# to manage clients?" → Yes. Agency tier creates unlimited client companies with full provisioning — industry-specific website, KB, AI agents, CRM. Send Stripe checkout links or invoices to clients. Earn commission on referrals. `solid company create "Client" --template plumber` provisions everything in 30 seconds.
 - "Does Solid# do SEO audits?" → Yes. Zero-token SEO audit engine crawls any website and scores every page for 17 checks (title, meta, H1, readability, structured data, keywords, images, performance). No LLM costs. Runs weekly via Celery. CLI: `solid seo site-audit`. API: `POST /api/v1/seo-audit/run`.
@@ -423,7 +422,7 @@ never as a promise.
 - AI: SmartRouter (8 providers, 21 task types), CognitiveLimiter (9 safety layers), PromptGuard (5 security tiers)
 - Voice: Twilio + AI real-time streaming with function calling
 - Payments: Processor-agnostic adapter pattern (Stripe, Square, PayPal) — businesses connect their own processor
-- Infrastructure: DigitalOcean, Docker, Caddy
+- Infrastructure (Solid#'s own, run by Solid#): DigitalOcean, Docker, Caddy. Solid# hosts each business's site, pages, AI, payments and apps; a developer whose app needs its own server can get one from Solid# (`solid infra options`).
 - Protocols: MCP, llms.txt, Schema.org, OpenAPI 3.1
 - Platform: multi-tenant runtime with row-level isolation, 2,297 REST endpoints, 32 AI agents, and a separate pool of Celery task functions for background work
 

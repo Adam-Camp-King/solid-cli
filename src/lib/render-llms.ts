@@ -54,9 +54,19 @@ export interface RenderedSections {
   faq_cli: string;
 }
 
-/** Top-level groups (depth 0) sorted alphabetically. */
+/**
+ * A command for Solid# staff only, whose description starts so (`solid droplet`). Never listed to a business's AI:
+ * on 2026-12-02 "Manage customer droplets" in these docs led a business's AI to tell its owner to create a
+ * DigitalOcean droplet, when Solid# is the host.
+ */
+export const STAFF_ONLY_PREFIX = "Solid# staff only";
+export function isStaffOnly(v: ManifestVerb): boolean {
+  return (v.description || "").startsWith(STAFF_ONLY_PREFIX);
+}
+
+/** Top-level groups (depth 0) sorted alphabetically, staff-only commands left out. */
 function topLevelGroups(manifest: VerbManifest): ManifestVerb[] {
-  return manifest.verbs.filter((v) => v.depth === 0).sort((a, b) => a.verb.localeCompare(b.verb));
+  return manifest.verbs.filter((v) => v.depth === 0 && !isStaffOnly(v)).sort((a, b) => a.verb.localeCompare(b.verb));
 }
 
 /** Top-level leaves (depth 0, no subcommands) — vibe, ask_owner, etc. */

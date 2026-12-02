@@ -98,13 +98,36 @@ function _normalizeSize(raw: string): string {
 }
 
 export const infraCommand = new Command('infra').description(
-  'Managed droplet infrastructure — diagnose, preview, resize, scale workers',
+  'Hosting and infrastructure: what Solid# already hosts for you, a Solid# server for an app that needs one, and your Solid# server if you have one',
 );
+
+// solid infra options — where pages, apps and server apps go; Solid# is the host
+infraCommand
+  .command('options')
+  .description('What Solid# hosts for you (site, pages, AI, payments, apps) and the servers Solid# offers for an app that needs one')
+  .option('--json', 'Output as JSON')
+  .action(async (options) => {
+    await _infraDispatch('infrastructure.options', {}, options, 'Reading where your work runs...');
+  });
+
+// solid infra request-server — ask Solid# for a server for an app that needs one
+infraCommand
+  .command('request-server')
+  .description('Ask Solid# for a server for an app that needs one (a backend, Docker, a database). Nothing is set up or charged until Solid# answers')
+  .requiredOption('--purpose <text>', 'What the server is for: the app and what it runs')
+  .option('--size <size>', 'small, medium, large or gpu (empty: Solid# recommends)')
+  .option('--confirm', 'Required: send the request')
+  .option('--json', 'Output as JSON')
+  .action(async (options) => {
+    const size = options.size ? String(options.size).toLowerCase() : undefined;
+    await _infraDispatch('infrastructure.request_server', { purpose: options.purpose, ...(size ? { size } : {}) },
+      options, 'Sending your request to Solid#...');
+  });
 
 // solid infra diagnose
 infraCommand
   .command('diagnose')
-  .description('Diagnose the tenant\'s managed droplet (health + resources + queue depth)')
+  .description('Your own Solid# server, if you have one: health, resources, queue depth')
   .option('--json', 'Output as JSON')
   .action(async (options) => {
     await _infraDispatch('infrastructure_diagnose', {}, options, 'Diagnosing droplet...');

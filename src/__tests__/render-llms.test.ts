@@ -142,3 +142,15 @@ describe("applyToTemplate", () => {
     expect(applyToTemplate(broken, { cli: "X", faq_cli: "Y" })).toBe(broken);
   });
 });
+
+describe("staff-only commands", () => {
+  it("never lists a Solid# staff command to a business's AI (2026-12-02: 'create a DigitalOcean droplet')", () => {
+    const m = fakeManifest();
+    m.verbs.push({ verb: "droplet", path: "solid droplet",
+      description: "Solid# staff only: the managed servers Solid# runs for businesses.",
+      depth: 0, subcommands: ["provision"], is_leaf: false });
+    const out = renderCliSection({ manifest: m, generated_at: "2026-12-02" });
+    expect(out).not.toContain("droplet");
+    expect(out).toContain("**site**");
+  });
+});

@@ -640,7 +640,7 @@ program.addCommand(domainsCommand);
 // Dev tools
 program.addCommand(codeCommand);
 program.addCommand(devCommand);
-program.addCommand(dropletCommand);
+program.addCommand(dropletCommand, { hidden: true });  // Solid# staff only (super-admin); see droplet.ts
 program.addCommand(notesCommand);
 program.addCommand(infraCommand);
 

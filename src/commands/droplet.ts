@@ -1,8 +1,11 @@
 /**
  * Droplet Management Commands
  *
- * Manage customer droplets (Type 2: Managed Instance)
- * These commands allow Solid# to manage customer-owned droplets
+ * SOLID# STAFF ONLY: the managed servers Solid# runs for businesses (super-admin endpoints,
+ * /api/v1/admin/droplets). Hidden from help and from the AI docs (2026-12-02): listed to every
+ * customer as "Manage customer droplets", it led a business's AI to tell its owner to create a
+ * DigitalOcean droplet. What a business can use is `solid infra options` and
+ * `solid infra request-server`.
  */
 
 import { Command } from 'commander';
@@ -13,7 +16,7 @@ import { apiClient, handleApiError } from '../lib/api-client';
 import { requireAuth } from '../lib/command-kit';
 
 export const dropletCommand = new Command('droplet')
-  .description('Manage customer droplets (Type 2: Managed Instance)');
+  .description('Solid# staff only: the managed servers Solid# runs for businesses. For your own business: solid infra options');
 
 // List all managed droplets — full scripting contract
 {
@@ -118,14 +121,8 @@ dropletCommand
         force: options.force || false
       });
 
-      spinner.text = 'Pulling latest code...';
-      await new Promise(r => setTimeout(r, 2000));
 
-      spinner.text = 'Building containers...';
-      await new Promise(r => setTimeout(r, 3000));
 
-      spinner.text = 'Running health checks...';
-      await new Promise(r => setTimeout(r, 1000));
 
       spinner.succeed('Deployment complete!');
 
@@ -288,26 +285,14 @@ dropletCommand
     requireAuth();
     console.log(chalk.bold(`\nProvisioning droplet for ${customer}...\n`));
 
-    const spinner = ora('Creating droplet...').start();
+    const spinner = ora('Provisioning (Solid# admin)...').start();
 
     try {
-      spinner.text = 'Creating DigitalOcean droplet...';
-      await new Promise(r => setTimeout(r, 3000));
 
-      spinner.text = 'Installing dependencies...';
-      await new Promise(r => setTimeout(r, 2000));
 
-      spinner.text = 'Configuring firewall...';
-      await new Promise(r => setTimeout(r, 1000));
 
-      spinner.text = 'Setting up database...';
-      await new Promise(r => setTimeout(r, 2000));
 
-      spinner.text = 'Deploying Solid#...';
-      await new Promise(r => setTimeout(r, 3000));
 
-      spinner.text = 'Running health checks...';
-      await new Promise(r => setTimeout(r, 1000));
 
       const response = await apiClient.post<any>('/api/v1/admin/droplets/provision', {
         customer,

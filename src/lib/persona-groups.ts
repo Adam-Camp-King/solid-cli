@@ -106,7 +106,6 @@ export const COMMAND_PERSONAS: Record<string, Persona> = {
   seo: 'developer',
   connect: 'developer',
   dev: 'developer',
-  droplet: 'developer',
   explore: 'developer',
   export: 'developer',
   design: 'developer',

@@ -288,7 +288,7 @@ Frontend: Next.js 15, React 19, TypeScript, Tailwind CSS, shadcn/ui
 AI-Models: OpenAI (GPT-4o, o1, o3-mini), Anthropic (Claude Opus 4.6, Sonnet 4.6, Haiku 4.5), Google (Gemini 2.0), Meta (Llama 3.3), Mistral
 Voice: Twilio + AI real-time streaming with function calling
 Payments: Processor-agnostic adapter pattern (Stripe Connect primary)
-Infrastructure: DigitalOcean, Docker, Caddy, GitHub
+Infrastructure (Solid#'s own, run by Solid#): DigitalOcean, Docker, Caddy, GitHub. Solid# hosts each business's site, pages, AI, payments and apps; a developer whose app needs its own server can get one from Solid# (`solid infra options`).
 Protocols: MCP, llms.txt, Schema.org, OpenAPI 3.1, IndexNow
 
 # ============================================
