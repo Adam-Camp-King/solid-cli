@@ -325,14 +325,6 @@ mcpCommand
       console.log(chalk.bold('Next steps:'));
       console.log(`  1. Quit and relaunch ${clientLaunchName(client)}`);
       console.log(`  2. Ask the agent: "list solid tools"`);
-      if (!config.agentSigning) {
-        // The server signs every call with this computer's agent key once there
-        // is one (solid-mcp-server src/lib/agent-signing.js). One plain line,
-        // never a key to copy.
-        console.log('');
-        console.log(chalk.dim('  Tip: run `solid auth login` and click Allow to connect this computer as an AI agent.'));
-        console.log(chalk.dim('       Then every call it makes is signed, and a copied key alone cannot act for you.'));
-      }
     }
   });
 
