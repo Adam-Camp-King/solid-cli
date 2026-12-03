@@ -3,8 +3,6 @@
  */
 
 import axios, { AxiosInstance, AxiosError, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
-import { loadSeed, signRequest } from './agent-signing';
-import type { AgentSigning } from './config';
 import { randomUUID } from 'node:crypto';
 
 /**
@@ -437,15 +435,7 @@ class ApiClient {
       // acting (revocable key from `solid agent identity create`). The user
       // token still authorises; this only says WHO. A revoked key is a 403.
       const agentKey = config.agentKey;
-      const signing = config.agentSigning;
-      if (agentKey && signing && signing.company_id !== config.companyId) {
-        // A connected agent belongs to the business it was connected for. On
-        // another business it is not that agent: send neither its key nor a
-        // signature (that business decides whether an unnamed agent may act).
-      } else if (agentKey) {
-        requestConfig.headers['X-Agent-Id'] = agentKey;
-        if (signing) signAgentRequest(this.client, requestConfig, signing);
-      }
+      if (agentKey) requestConfig.headers['X-Agent-Id'] = agentKey;
       if (process.env.SOLID_AGENT) requestConfig.headers['X-Solid-Agent'] = process.env.SOLID_AGENT;
       if (process.env.SOLID_AGENT_MODE) requestConfig.headers['X-Solid-Agent-Mode'] = process.env.SOLID_AGENT_MODE;
       if (process.env.SOLID_HUMAN_INITIATOR) requestConfig.headers['X-Solid-Human-Initiator'] = process.env.SOLID_HUMAN_INITIATOR;
@@ -2072,44 +2062,4 @@ function enrichApiError(err: ApiError, c: ClassifiedError): ApiError {
   if (c.preview_id) err.preview_id = c.preview_id;
   if (c.next) err.next = c.next;
   return err;
-}
-
-
-/**
- * Sign this request with this computer's agent key (src/lib/agent-signing.ts).
- * The JSON body is serialized HERE so the bytes signed are the bytes sent: axios
- * would otherwise serialize it after the interceptors run. A body that is not
- * JSON (an upload) is left unsigned; the backend checks signatures only on the
- * JSON dispatch doors. Runs again on the 401 retry, so a retry gets a new nonce.
- */
-export function signAgentRequest(
-  client: AxiosInstance,
-  requestConfig: InternalAxiosRequestConfig,
-  signing: AgentSigning,
-): void {
-  const seed = loadSeed(signing.identity_id, signing.store);
-  if (!seed) return;
-  let body: string;
-  const data = requestConfig.data;
-  if (data === undefined || data === null) {
-    body = '';
-  } else if (typeof data === 'string') {
-    body = data;
-  } else if (Object.prototype.toString.call(data) === '[object Object]' || Array.isArray(data)) {
-    body = JSON.stringify(data);
-    requestConfig.data = body;
-    requestConfig.headers['Content-Type'] = 'application/json';
-  } else {
-    return;
-  }
-  const url = new URL(client.getUri(requestConfig));
-  const headers = signRequest({
-    seed,
-    method: (requestConfig.method || 'get').toUpperCase(),
-    path: url.pathname + url.search,
-    companyId: signing.company_id,
-    identityId: signing.identity_id,
-    body,
-  });
-  for (const [k, v] of Object.entries(headers)) requestConfig.headers[k] = v;
 }
