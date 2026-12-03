@@ -17,6 +17,8 @@ import { ui } from '../lib/ui';
 import { isJsonOutput, printJson } from '../lib/json-output';
 import { frontendUrlFor } from '../lib/url-utils';
 import { fail } from '../lib/command-kit';
+import * as os from 'os';
+import { generateAgentKey, loadSeed, storeSeed, AgentKeyPair } from '../lib/agent-signing';
 
 // ---------------------------------------------------------------------------
 // Browser login (loopback OAuth — like `npm login`, `gh auth login`)
@@ -41,10 +43,21 @@ interface BrowserLoginResult {
   accessToken: string;
   refreshToken?: string;
   expiresIn?: number;
+  /** Set when the person also allowed this computer's AI agent. */
+  agentId?: number;
+  agentKey?: string;
+  /** Why the agent was not connected (the sign-in still worked). */
+  agentError?: string;
+}
+
+/** What this computer's agent is called on the business's screens. */
+export function agentDeviceName(): string {
+  const host = os.hostname().replace(/\.local$/i, '').replace(/[-_]+/g, ' ').trim() || 'this computer';
+  return `Solid CLI on ${host}`.slice(0, 120);
 }
 
 async function browserLogin(
-  opts: { companyId?: number; fresh?: boolean } = {},
+  opts: { companyId?: number; fresh?: boolean; agent?: AgentKeyPair } = {},
   onReady?: (url: string) => void,
 ): Promise<BrowserLoginResult> {
   const state = crypto.randomBytes(32).toString('hex');
@@ -99,10 +112,15 @@ async function browserLogin(
 
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(renderHtml('You\'re signed in', 'You can close this tab and return to your terminal.', true));
+        const agentId = parseInt(reqUrl.searchParams.get('agent_id') || '', 10);
+        const agentKey = reqUrl.searchParams.get('agent_key') || undefined;
         finish(() => resolve({
           accessToken: token,
           refreshToken: refresh,
           expiresIn: expires ? parseInt(expires, 10) : undefined,
+          agentId: Number.isFinite(agentId) && agentId > 0 ? agentId : undefined,
+          agentKey: agentKey && agentKey.startsWith('sak_') ? agentKey : undefined,
+          agentError: reqUrl.searchParams.get('agent_error') || undefined,
         }));
       } catch (err) {
         try {
@@ -131,6 +149,11 @@ async function browserLogin(
       const params = new URLSearchParams({ port: String(port), state });
       if (opts.companyId) params.set('company', String(opts.companyId));
       if (opts.fresh) params.set('fresh', '1');
+      if (opts.agent) {
+        // Only the PUBLIC key leaves this computer.
+        params.set('agent_pub', opts.agent.publicKeyHex);
+        params.set('agent_name', agentDeviceName());
+      }
       const url = `${frontendUrlFor(config.apiUrl)}/auth/cli-auth?${params.toString()}`;
       if (onReady) onReady(url);
       openBrowser(url);
@@ -257,6 +280,7 @@ authCommand
   .option('-p, --password', 'Use email/password prompt instead of browser')
   .option('-c, --company <id>', 'Skip multi-company picker — auth directly into this company ID', (v) => parseInt(v, 10))
   .option('--fresh', 'Force a new login — ignore any existing browser session')
+  .option('--no-agent', "Sign in only; don't connect this computer as an AI agent")
   // ⛔ Signing in on an older CLI says so, last thing on screen, before they start
   // (2026-12-01: Adam signed in on 2.34.0 with 2.34.3 out and was told nothing).
   // The npm lookup starts with the login and is bounded, so it never slows it;
@@ -313,7 +337,16 @@ authCommand
       if (!usePassword) {
         let spinner: ReturnType<typeof ora> | null = null;
         try {
-          const result = await browserLogin({ companyId: options.company, fresh: options.fresh }, (url) => {
+          // ⛔ Connecting this computer's AI agent rides the same click. The key is
+          // made here and only its public half goes to the browser; nobody sees it.
+          // Skipped when this computer is already connected for that business.
+          const existing = config.agentSigning;
+          const alreadyConnected = Boolean(
+            existing && config.agentKey && loadSeed(existing.identity_id, existing.store) &&
+            (options.company ? options.company === existing.company_id : config.companyId === existing.company_id),
+          );
+          const agentKeys = options.agent !== false && !alreadyConnected ? generateAgentKey() : undefined;
+          const result = await browserLogin({ companyId: options.company, fresh: options.fresh, agent: agentKeys }, (url) => {
             console.log('');
             console.log(chalk.dim('  Opening browser to authenticate...'));
             console.log(chalk.dim(`  If it does not open, visit: ${url}`));
@@ -340,6 +373,24 @@ authCommand
           config.userId = status.data.user.id;
           config.userEmail = status.data.user.email;
           config.companyId = status.data.user.company_id;
+
+          if (agentKeys && result.agentId && result.agentKey) {
+            const store = storeSeed(result.agentId, agentKeys.seed);
+            config.connectAgent(result.agentKey, {
+              identity_id: result.agentId,
+              company_id: status.data.user.company_id,
+              store,
+              label: agentDeviceName(),
+            });
+            console.log(chalk.green(`  ✓ This computer is connected as an AI agent (${agentDeviceName()}).`));
+            console.log(chalk.dim(`    Its key stays ${store === 'keychain' ? 'in your Keychain' : 'on this computer'}; every request is signed.`));
+          } else if (agentKeys && result.agentError) {
+            const why: Record<string, string> = {
+              owner_or_admin_required: 'only an owner or admin can connect an AI agent',
+              needs_person_in_product: 'it needs you signed in to Solid# in that browser',
+            };
+            console.log(chalk.dim(`  AI agent not connected: ${why[result.agentError] || result.agentError}. You are signed in.`));
+          }
 
           // Resolve the real company name + role so the arrival screen
           // shows something better than an email echo. Best-effort: we fall

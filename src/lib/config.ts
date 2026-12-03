@@ -13,6 +13,13 @@ interface CompanyInfo {
   role: string;
 }
 
+export interface AgentSigning {
+  identity_id: number;
+  company_id: number;
+  store: 'keychain' | 'file';
+  label?: string;
+}
+
 interface SolidConfig {
   api_url: string;
   company_id?: number;
@@ -20,6 +27,8 @@ interface SolidConfig {
   access_token?: string;
   refresh_token?: string;
   agent_key?: string;
+  /** This computer's signing key for agent_key (src/lib/agent-signing.ts). */
+  agent_signing?: AgentSigning;
   token_expires_at?: string;
   user_id?: number;
   user_email?: string;
@@ -174,6 +183,22 @@ class ConfigManager {
     } else {
       delete this.data.agent_key;
     }
+    // A key attached by hand is another identity: this computer's signing key
+    // belongs to the one it was connected with, so it stops being used.
+    delete this.data.agent_signing;
+    this.save();
+  }
+
+  /** The signing key for the stored agent key, unless SOLID_AGENT_KEY overrides it. */
+  get agentSigning(): AgentSigning | undefined {
+    if (process.env.SOLID_AGENT_KEY) return undefined;
+    return this.data.agent_signing;
+  }
+
+  /** Attach a connected agent: its key and this computer's signing key, together. */
+  connectAgent(agentKey: string, signing: AgentSigning): void {
+    this.data.agent_key = agentKey;
+    this.data.agent_signing = signing;
     this.save();
   }
 
