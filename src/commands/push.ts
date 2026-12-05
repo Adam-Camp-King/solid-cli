@@ -12,6 +12,7 @@
  * All changes are scoped to the authenticated company_id.
  */
 
+import { readBase, mineOf, sitePush, sitePull, saveBase, fileOf, WorkingPage } from '../lib/site-merge';
 import { Command } from 'commander';
 import ora from '../lib/spinner';
 import chalk from 'chalk';
@@ -347,7 +348,9 @@ export const pushCommand = new Command('push')
     if (!options.force && !options.dryRun) {
       const conflictSpinner = ora('Checking for remote changes...').start();
       try {
-        const updates = changes.pages.filter(p => p.action === 'update' && manifest.pages[p.file]?.id);
+        // A page with a pulled base is merged by the site itself (no overwrite to warn about).
+        const updates = changes.pages.filter(p => p.action === 'update' && manifest.pages[p.file]?.id
+          && !readBase(baseDir, manifest.pages[p.file].id));
         for (const page of updates) {
           const manifestEntry = manifest.pages[page.file];
           if (!manifestEntry?.updated_at) continue;
@@ -393,8 +396,15 @@ export const pushCommand = new Command('push')
     if (!options.kbOnly && !options.settingsOnly && changes.pages.length > 0) {
       const pagesSpinner = ora('Pushing pages...').start();
 
+      const merging: Array<{ page_id: number; base: WorkingPage; mine: WorkingPage; file: string; data: any }> = [];
       for (const page of changes.pages) {
         try {
+          const knownId = page.action === 'update' ? manifest.pages[page.file]?.id : undefined;
+          const base = knownId ? readBase(baseDir, knownId) : null;
+          if (knownId && base && !options.force) {
+            merging.push({ page_id: knownId, base, mine: mineOf(base, page.data), file: page.file, data: page.data });
+            continue;
+          }
           if (page.action === 'update' && manifest.pages[page.file]?.id) {
             const pageId = manifest.pages[page.file].id;
             const updateData: Record<string, unknown> = {};
@@ -435,6 +445,54 @@ export const pushCommand = new Command('push')
         } catch (error) {
           const apiError = handleApiError(error);
           console.error(chalk.red(`    Failed: pages/${page.file} — ${apiError.message}`));
+          errors++;
+        }
+      }
+
+      // ── Merged by the site, piece by piece (lib/site-merge.ts) ──
+      if (merging.length) {
+        try {
+          const out = await sitePush(merging.map(({ page_id, base, mine }) => ({ page_id, base, mine })));
+          for (const r of out.pages || []) {
+            const m = merging.find((x) => x.page_id === r.page_id);
+            const name = `pages/${m?.file ?? r.slug ?? r.page_id}`;
+            if (r.result === 'saved') {
+              console.log(`    ${chalk.green('✓')} ${name} ${chalk.dim('saved as a draft')}`);
+              pushed++;
+            } else if (r.result === 'refused') {
+              console.error(chalk.red(`    Failed: ${name} — ${r.message || r.reason}`));
+              errors++;
+            } else if (r.result === 'unchanged') {
+              console.log(`    ${chalk.dim('·')} ${name} ${chalk.dim('nothing new to save')}`);
+            }
+            for (const c of r.conflicts || []) {
+              console.log(`    ${chalk.yellow('!')} ${name} ${c.piece_id}: changed on the site too — the site's version was kept ` +
+                chalk.dim(`(conflict ${c.conflict_id}; site.resolve_conflict picks a side)`));
+            }
+            // Slug and published state are not part of the merge: sent as before when the file changed them.
+            if (m && r.result !== 'refused') {
+              const extra: Record<string, unknown> = {};
+              if (m.data.slug && m.data.slug !== m.base.slug) extra.slug = m.data.slug;
+              if (m.data.is_published !== undefined && m.data.is_published !== m.base.is_published) {
+                extra.is_published = m.data.is_published;
+              }
+              if (Object.keys(extra).length) await apiClient.pageUpdate(m.page_id, extra);
+            }
+          }
+          // The site now holds the merged page: refresh the files and their bases from it.
+          const fresh = await sitePull(merging.map((m) => m.page_id));
+          for (const w of fresh || []) {
+            const m = merging.find((x) => x.page_id === w.page_id);
+            if (!m) continue;
+            saveBase(baseDir, w);
+            fs.writeFileSync(path.join(baseDir, 'pages', m.file), JSON.stringify(fileOf(w, m.data), null, 2) + '\n');
+            manifest.pages[m.file] = { ...manifest.pages[m.file], updated_at: new Date().toISOString() };
+          }
+          if (out.conflicts) {
+            console.log(chalk.yellow(`    ${out.conflicts} piece(s) were changed on the site as well; nothing of theirs was overwritten.`));
+          }
+        } catch (error) {
+          console.error(chalk.red(`    Failed: merged push — ${handleApiError(error).message}`));
           errors++;
         }
       }

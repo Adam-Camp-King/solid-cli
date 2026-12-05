@@ -20,6 +20,7 @@ import * as path from 'path';
 import { config } from '../lib/config';
 import { apiClient, handleApiError } from '../lib/api-client';
 import { ui } from '../lib/ui';
+import { sitePull, saveBase, fileOf } from '../lib/site-merge';
 import { refuseProtectedRoot, PullManifest, buildTenantManifest, writeTenantManifest } from '../lib/tenant-guard';
 
 function ensureDir(dir: string): void {
@@ -177,6 +178,10 @@ export const pullCommand = new Command('pull')
       try {
         const pagesRes = await apiClient.pagesList();
         const pages = (pagesRes.data as Record<string, any>).pages || [];
+        // The site's working copy of every page (draft over live, piece ids), kept as the base
+        // `solid push` merges against (lib/site-merge.ts). null = an older server.
+        const working = await sitePull();
+        const byId = new Map((working || []).map((w) => [w.page_id, w]));
 
         if (pages.length > 0) {
           const pagesDir = path.join(baseDir, 'pages');
@@ -189,7 +194,9 @@ export const pullCommand = new Command('pull')
               const pageData = fullPage.data as Record<string, any>;
 
               const filename = `${pageData.slug || slugify(pageData.title)}.json`;
-              const fileContent = {
+              const w = byId.get(pageData.id);
+              if (w) saveBase(baseDir, w);
+              const fileContent = w ? fileOf(w, pageData) : {
                 _id: pageData.id,
                 title: pageData.title,
                 slug: pageData.slug,
