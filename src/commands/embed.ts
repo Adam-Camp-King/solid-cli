@@ -116,6 +116,26 @@ export async function liveEmbedVerb(verb: string, body: Record<string, unknown>)
   return out;
 }
 
+/** PURE. The live_embed.place body from the command's options. Exported for the tests. */
+export function placeBody(door: string, page: unknown, position?: unknown): Record<string, unknown> {
+  const pageId = Number(page);
+  if (!Number.isInteger(pageId) || pageId < 1) throw new Error('--page takes a page id, a whole number (solid pages list).');
+  const body: Record<string, unknown> = { door, page_id: pageId, confirm: true };
+  if (position !== undefined) {
+    const at = Number(position);
+    if (!Number.isInteger(at) || at < 0) throw new Error('--position takes 0 or more.');
+    body.position = at;
+  }
+  return body;
+}
+
+/** PURE. Where the square landed, in plain words. */
+export function placedWhere(out: Record<string, any>): string {
+  return out.went_to_draft
+    ? 'It is in the page draft. It shows to visitors when you publish the page.'
+    : 'It shows to visitors now.';
+}
+
 embedCommand
   .command('live <door>')
   .description('Live square — one of your Live doors on any website (yours on Solid#, or any other)')
@@ -123,11 +143,25 @@ embedCommand
   .option('--remove-site <website...>', 'Stop a website showing it')
   .option('--inline', 'The square where you paste it, instead of a button in the corner')
   .option('--sites', 'Only list the websites that may show it')
+  .option('--page <page-id>', 'Put the square on one of your pages here on Solid# (page ids: solid pages list); no code to paste')
+  .option('--position <n>', 'With --page: where on the page, 0 is first (default: the end)')
   .option('--json', 'Output as JSON')
   .action(async (door: string, options) => {
     requireAuth();
     const spinner = ora(`Live door ${door}...`).start();
     try {
+      if (options.page !== undefined) {
+        const out = await liveEmbedVerb('place', placeBody(door, options.page, options.position));
+        spinner.stop();
+        if (isJsonOutput(options)) { printJson(out); return; }
+        console.log('');
+        console.log(chalk.green(`  The ${out.door} square is on page ${out.page_id}.`));
+        console.log(chalk.dim('  ') + placedWhere(out));
+        if (out.warning) console.log(chalk.yellow(`  ${out.warning}`));
+        console.log(chalk.dim(`  To take it off: solid agent dispatch page.revert --args '{"page_id":${out.page_id}}' --confirm`));
+        console.log('');
+        return;
+      }
       for (const site of (options.removeSite || []) as string[]) {
         await liveEmbedVerb('remove_site', { door, site, confirm: true });
       }

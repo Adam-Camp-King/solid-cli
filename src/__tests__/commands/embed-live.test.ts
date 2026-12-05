@@ -1,6 +1,6 @@
 jest.mock('../../lib/api-client', () => ({ apiClient: { post: jest.fn() }, handleApiError: (e: any) => e }));
 import { apiClient } from '../../lib/api-client';
-import { liveEmbedVerb } from '../../commands/embed';
+import { liveEmbedVerb, placeBody, placedWhere } from '../../commands/embed';
 
 const post = apiClient.post as jest.Mock;
 
@@ -23,5 +23,16 @@ describe('solid embed live', () => {
   it('a refusal stops it with the refusal words', async () => {
     post.mockResolvedValue({ data: { ok: false, verb: 'live_embed.code', error: { reason: 'door_not_found', message: 'no door' } } });
     await expect(liveEmbedVerb('code', { door: 'x' })).rejects.toThrow();
+  });
+
+  it('--page places the square through live_embed.place', async () => {
+    expect(placeBody('help', '12', '0')).toEqual({ door: 'help', page_id: 12, position: 0, confirm: true });
+    expect(placeBody('help', 12)).toEqual({ door: 'help', page_id: 12, confirm: true });
+    expect(() => placeBody('help', 'home')).toThrow('--page');
+    expect(() => placeBody('help', 12, -1)).toThrow('--position');
+    post.mockResolvedValue({ data: { ok: true, verb: 'live_embed.place', result: { ok: true, door: 'help', page_id: 12, went_to_draft: true } } });
+    const out = await liveEmbedVerb('place', placeBody('help', 12));
+    expect(post).toHaveBeenCalledWith('/api/v1/agent/live_embed/place', { door: 'help', page_id: 12, confirm: true });
+    expect(placedWhere(out)).toContain('publish');
   });
 });
