@@ -1,6 +1,6 @@
 jest.mock('../../lib/api-client', () => ({ apiClient: { post: jest.fn() }, handleApiError: (e: any) => e }));
 import { apiClient } from '../../lib/api-client';
-import { liveEmbedVerb, placeBody, placedWhere } from '../../commands/embed';
+import { codeMode, liveEmbedVerb, placeBody, placedWhere } from '../../commands/embed';
 
 const post = apiClient.post as jest.Mock;
 
@@ -34,5 +34,13 @@ describe('solid embed live', () => {
     const out = await liveEmbedVerb('place', placeBody('help', 12));
     expect(post).toHaveBeenCalledWith('/api/v1/agent/live_embed/place', { door: 'help', page_id: 12, confirm: true });
     expect(placedWhere(out)).toContain('publish');
+  });
+
+  it('--app asks for the app kit', () => {
+    expect(codeMode({ app: 'iPhone' })).toBe('ios');
+    expect(codeMode({ app: 'react-native' })).toBe('react_native');
+    expect(codeMode({ inline: true })).toBe('inline');
+    expect(codeMode({})).toBe('corner');
+    expect(() => codeMode({ app: 'windows' })).toThrow('--app');
   });
 });

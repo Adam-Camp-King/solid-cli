@@ -129,6 +129,18 @@ export function placeBody(door: string, page: unknown, position?: unknown): Reco
   return body;
 }
 
+const APPS: Record<string, string> = { ios: 'ios', iphone: 'ios', android: 'android', 'react-native': 'react_native', react_native: 'react_native', expo: 'react_native' };
+
+/** PURE. live_embed.code's mode from the command's options. Exported for the tests. */
+export function codeMode(options: { app?: string; inline?: boolean }): string {
+  if (options.app !== undefined) {
+    const mode = APPS[String(options.app).trim().toLowerCase()];
+    if (!mode) throw new Error('--app is ios, android or react-native.');
+    return mode;
+  }
+  return options.inline ? 'inline' : 'corner';
+}
+
 /** PURE. Where the square landed, in plain words. */
 export function placedWhere(out: Record<string, any>): string {
   return out.went_to_draft
@@ -144,6 +156,7 @@ embedCommand
   .option('--inline', 'The square where you paste it, instead of a button in the corner')
   .option('--sites', 'Only list the websites that may show it')
   .option('--page <page-id>', 'Put the square on one of your pages here on Solid# (page ids: solid pages list); no code to paste')
+  .option('--app <platform>', 'The Live page inside your own app: ios, android or react-native')
   .option('--position <n>', 'With --page: where on the page, 0 is first (default: the end)')
   .option('--json', 'Output as JSON')
   .action(async (door: string, options) => {
@@ -182,9 +195,18 @@ embedCommand
         console.log('');
         return;
       }
-      const out = await liveEmbedVerb('code', { door, mode: options.inline ? 'inline' : 'corner' });
+      const out = await liveEmbedVerb('code', { door, mode: codeMode(options) });
       spinner.stop();
       if (isJsonOutput(options)) { printJson({ ...out, notes }); return; }
+      if (options.app) {
+        console.log('');
+        console.log(out.code);
+        console.log(chalk.dim('  Where: ') + out.where);
+        for (const p of out.permissions || []) console.log(chalk.dim('  Also: ') + p);
+        if (out.warning) console.log(chalk.yellow(`  ${out.warning}`));
+        console.log('');
+        return;
+      }
       console.log('');
       console.log(out.code);
       console.log('');
