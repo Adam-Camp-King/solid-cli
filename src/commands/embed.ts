@@ -11,6 +11,7 @@ import { config } from '../lib/config';
 import { apiClient, handleApiError } from '../lib/api-client';
 import { isJsonOutput, printJson } from '../lib/json-output';
 import { fail } from '../lib/command-kit';
+import { unwrapVerb } from '../lib/verb-envelope';
 import {
   chatEmbedSnippet,
   formEmbedSnippet,
@@ -102,5 +103,63 @@ embedCommand
       emit(snippet, { type: 'paylink', link_id: linkId, checkout_url: checkoutUrl }, options);
     } catch (error) {
       fail(spinner, 'Failed to load payment link', error);
+    }
+  });
+
+/** POST one live_embed.* verb; a refusal throws with its own words. Exported for the tests. */
+export async function liveEmbedVerb(verb: string, body: Record<string, unknown>): Promise<Record<string, any>> {
+  const res = await apiClient.post(`/api/v1/agent/live_embed/${verb.replace(/_/g, '-')}`, body);
+  const out = unwrapVerb(res.data) as Record<string, any>;
+  if (out && out.ok === false) {
+    throw new Error(String(out.error || out.reason || 'refused'));
+  }
+  return out;
+}
+
+embedCommand
+  .command('live <door>')
+  .description('Live square — one of your Live doors on any website (yours on Solid#, or any other)')
+  .option('--site <website...>', 'Let this website show it (e.g. acme.com www.acme.com); asked once, kept')
+  .option('--remove-site <website...>', 'Stop a website showing it')
+  .option('--inline', 'The square where you paste it, instead of a button in the corner')
+  .option('--sites', 'Only list the websites that may show it')
+  .option('--json', 'Output as JSON')
+  .action(async (door: string, options) => {
+    requireAuth();
+    const spinner = ora(`Live door ${door}...`).start();
+    try {
+      for (const site of (options.removeSite || []) as string[]) {
+        await liveEmbedVerb('remove_site', { door, site, confirm: true });
+      }
+      const notes: string[] = [];
+      for (const site of (options.site || []) as string[]) {
+        const out = await liveEmbedVerb('add_site', { door, site, confirm: true });
+        if (out.note) notes.push(String(out.note));
+      }
+      if (options.sites) {
+        const out = await liveEmbedVerb('sites', { door });
+        spinner.stop();
+        if (isJsonOutput(options)) { printJson(out); return; }
+        console.log('');
+        console.log(chalk.bold(`  Websites that may show ${out.door}:`));
+        for (const h of out.sites || []) console.log(`    ${h}`);
+        for (const h of out.own_sites || []) console.log(`    ${h} ${chalk.dim('(yours on Solid#)')}`);
+        if (!(out.sites || []).length && !(out.own_sites || []).length) console.log(chalk.yellow('    none yet: add one with --site'));
+        console.log('');
+        return;
+      }
+      const out = await liveEmbedVerb('code', { door, mode: options.inline ? 'inline' : 'corner' });
+      spinner.stop();
+      if (isJsonOutput(options)) { printJson({ ...out, notes }); return; }
+      console.log('');
+      console.log(out.code);
+      console.log('');
+      console.log(chalk.dim('  Where: ') + out.where);
+      if ((out.shows_on || []).length) console.log(chalk.dim('  Shows on: ') + out.shows_on.join(', '));
+      if (out.warning) console.log(chalk.yellow(`  ${out.warning.replace('live_embed.add_site', 'solid embed live ' + door + ' --site <website>')}`));
+      for (const n of notes) console.log(chalk.dim(`  ${n}`));
+      console.log('');
+    } catch (error) {
+      fail(spinner, 'Live square', error);
     }
   });
