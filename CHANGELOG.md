@@ -4,6 +4,25 @@ All notable changes to `@solidnumber/cli` will be documented in this file.
 
 ## [Unreleased]
 
+## [2.35.0] — 2026-12-05
+
+**Put Live on any website or app, work on your site from your own folder, and get a key without seeing it.**
+
+- **`solid embed live <door>`.** Puts a Live door on any website. `--site` adds the website to the
+  door's list and prints the paste-in code: a corner button, or `--inline` a square where it is
+  pasted. `--sites` lists the websites and `--remove-site` takes one off.
+- **`solid embed live <door> --page <id>`.** Puts the Live square on your own page on Solid#, with
+  nothing to paste. A published page gets it in its draft, to publish when ready. `--position`
+  chooses where, and the answer says how to take it off.
+- **`solid embed live <door> --app ios|android|react-native`.** Prints the code for the Live page
+  inside your own app, where it goes, and the permission lines the app stores ask for.
+- **`solid pull` and `solid push` go through the site's own merge.** Pull keeps the copy it pulled
+  as the base, so a push puts in only what you changed and keeps edits made on the website since.
+- **`solid keys claim <code>`.** Spends a one-time code from the business owner and saves the API
+  key into your `.env` without it ever being printed.
+- **`solid infra options` and `solid infra request-server`.** What Solid# hosts for you, and how to
+  ask for a server for an app that needs one, or connect your own.
+
 ## [2.34.4] — 2026-12-01
 
 **An older CLI tells you so before you start, wherever it runs.**
