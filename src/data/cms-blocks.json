@@ -3,7 +3,7 @@
     "version": "synced-from-live-1",
     "source": "solid-backend/schemas/block_schema.py (served live at GET /api/v1/cms/pages/schema)",
     "extracted_from": "block types, props, list item fields, allowed values and examples: solid-backend/schemas/block_schema.py + block_shapes.py (scripts/sync-block-schema.ts); component names and categories: kept by hand",
-    "synced_at": "2026-12-01",
+    "synced_at": "2026-12-06",
     "note": "OFFLINE FALLBACK. `solid schema pages` fetches the live schema first and only uses this file when the API is unreachable — output says so. GENERATED: run `npx ts-node scripts/sync-block-schema.ts`, do not edit."
   },
   "envelope": {
@@ -713,6 +713,24 @@
       }
     },
     {
+      "type": "live-square",
+      "component": "unknown (not in bundled CLI data)",
+      "category": "Uncategorized",
+      "aliases": [
+        "live_square",
+        "livesquare"
+      ],
+      "required": [
+        "live"
+      ],
+      "props": {
+        "live": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "title": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "subtitle": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "height": "unknown — listed by the live schema; the bundled CLI data has no type for it"
+      }
+    },
+    {
       "type": "logo-cloud",
       "component": "LogoCloud",
       "category": "Social Proof",
@@ -937,14 +955,14 @@
         "location_id": "unknown — listed by the live schema; the bundled CLI data has no type for it",
         "show_ordering": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
-      "shows_when": "the business has a menu published to website or online (Bistro → Menu); otherwise the block shows nothing",
       "notes": "Reads the menu itself: no items are written into the block. With online ordering on, guests send an order with a name and a phone and pay at pickup; the restaurant accepts it before it is made. Not `menu`, which is the product catalogue (products).",
       "example": {
         "type": "restaurant-menu",
         "title": "Our menu",
         "subtitle": "Made here, every day."
       },
-      "example_source": "live"
+      "example_source": "live",
+      "shows_when": "the business has a menu published to website or online (Bistro → Menu); otherwise the block shows nothing"
     },
     {
       "type": "service-area",
@@ -1177,7 +1195,8 @@
         "loop": "boolean (direct files)",
         "playsInline": "boolean (direct files; default true — required for inline autoplay on iOS)",
         "controls": "boolean (direct files; default !autoplay)",
-        "posterUrl": "string (url, direct files; shown before playback; falls back to thumbnailUrl)"
+        "posterUrl": "string (url, direct files; shown before playback; falls back to thumbnailUrl)",
+        "filmId": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
       "example": {
         "type": "video-embed",

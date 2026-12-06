@@ -72,7 +72,7 @@ never something to fix unasked.
 | **Start with `start_here`** (connector) or `solid notes context` (CLI); end with `end_session` | The business's pinned notes and operating rules can change. Read them each session |
 | **Writes go preview → confirm.** Money, access and irreversible actions return an approval link for the owner | A pipeline never confirms on the owner's behalf |
 | **Name the business before any write** when more than one Solid# connection is active | A confident write to the wrong company cannot be walked back |
-| **Page or app?** A page lives in the company's site and runs no custom script. Anything that needs its own JavaScript is an **app**, served at `https://<company>.solidhost.app/<app>/` | Decide this first. It decides what you test and how you publish |
+| **Page or app?** A page lives in the company's site and runs no custom script. Anything that needs its own JavaScript is an **app**, served at `https://<company>.solidhost.app/<app>/`, or where the business chooses once `app.addresses` marks its own domain ready (a path on it or a subdomain) | Decide this first. It decides what you test and how you publish |
 | **Solid# never pulls from your repository.** The live app changes only when a publish runs | "The live app is behind" means the publish did not run. Compare commits, not file names |
 | **A publish can be held.** A held version is uploaded and kept, and is not live until the owner makes it live. The last 10 versions are kept | This is the gate between "built" and "live", and the undo |
 | **Upload limits for an app:** 25 MB zipped, 300 files, 8 MB per file. Server code (`.py`, `.php`…) is left out | Check the size in the pipeline, before the upload is refused |
