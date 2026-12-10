@@ -358,6 +358,23 @@ describe('embed — the door, not the legacy link', () => {
     }
   });
 
+  it('prints the server embed code verbatim when the form has one', async () => {
+    const code = '<iframe src="https://angl.net/s/r8XbN3kQfY6sD1aJ" title="Intake"></iframe>';
+    mockPost.mockResolvedValue({ data: { status: 'ok', title: 'Intake', lifecycle: 'live', public_url: URL, embed_code: code } });
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    await run('forms', ['embed', '2']);
+    expect(log.mock.calls.map((c) => String(c[0])).join('\n')).toBe(code);
+    log.mockRestore();
+  });
+
+  it('escapes the title in a link', async () => {
+    mockPost.mockResolvedValue({ data: { status: 'ok', title: '<b>x</b>', lifecycle: 'live', public_url: URL } });
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    await run('forms', ['embed', '2', '--as', 'link']);
+    expect(log.mock.calls.map((c) => String(c[0])).join('')).toContain('&lt;b&gt;x&lt;/b&gt;');
+    log.mockRestore();
+  });
+
   it('refuses to embed a form that cannot answer', async () => {
     mockPost.mockResolvedValue({ data: { status: 'ok', title: 'Intake', lifecycle: 'draft' } });
     const { exitCode } = (await run('forms', ['embed', '2']))!;

@@ -254,8 +254,16 @@ formsCommand
       return;
     }
     sp.stop();
-    const title = String(out.title ?? 'Form');
+    const esc = (v: unknown) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const title = esc(out.title ?? 'Form');
     const kind = String(opts.as).toLowerCase();
+    // ⛔ ONE EMBED GENERATOR (2026-12-10). A native form's /f page refuses to be framed
+    // (X-Frame-Options DENY), so an iframe of public_url showed a blank box. The server's
+    // embed_code frames the survey's own link (/s/<token>), which may be framed. Use it.
+    if (kind === 'iframe' && typeof out.embed_code === 'string' && out.embed_code) {
+      console.log(out.embed_code);
+      return;
+    }
     if (kind === 'link') {
       console.log(`<a href="${url}">${title}</a>`);
     } else if (kind === 'button') {
