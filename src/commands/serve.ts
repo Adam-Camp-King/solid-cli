@@ -20,6 +20,7 @@ import chalk from 'chalk';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as http from 'http';
+import { openUrl } from '../lib/open-url';
 
 // ─── Block-to-HTML Renderer ─────────────────────────────────────────
 
@@ -490,9 +491,9 @@ export const serveCommand = new Command('serve')
       console.log('');
 
       if (options.open) {
-        const { exec } = require('child_process');
-        const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open';
-        exec(`${cmd} http://localhost:${port}`);
+        void openUrl(`http://localhost:${port}`).then((ok) => {
+          if (!ok) console.log(chalk.dim(`  No browser on this machine: open http://localhost:${port} yourself.`));
+        });
       }
     });
 

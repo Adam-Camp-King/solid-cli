@@ -17,13 +17,11 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { config } from '../lib/config';
 import { apiClient, handleApiError } from '../lib/api-client';
+import { openUrl } from '../lib/open-url';
 
 // Cross-platform browser open
 async function openBrowser(url: string): Promise<void> {
-  const { exec } = await import('child_process');
-  const platform = process.platform;
-  const cmd = platform === 'darwin' ? 'open' : platform === 'win32' ? 'start' : 'xdg-open';
-  exec(`${cmd} "${url}"`);
+  if (!(await openUrl(url))) console.log(chalk.dim('  No browser on this machine: open the link above on another device.'));
 }
 
 export const openCommand = new Command('open')

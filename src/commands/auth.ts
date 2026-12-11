@@ -4,7 +4,7 @@
 
 import * as http from 'http';
 import * as crypto from 'crypto';
-import { spawn } from 'child_process';
+import { openUrl } from '../lib/open-url';
 import { URL } from 'url';
 import { Command } from 'commander';
 import inquirer from 'inquirer';
@@ -24,17 +24,6 @@ import { fail } from '../lib/command-kit';
 
 const BROWSER_LOGIN_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
 
-function openBrowser(url: string): void {
-  const platform = process.platform;
-  const cmd = platform === 'darwin' ? 'open' : platform === 'win32' ? 'cmd' : 'xdg-open';
-  const args = platform === 'win32' ? ['/c', 'start', '""', url] : [url];
-  try {
-    spawn(cmd, args, { detached: true, stdio: 'ignore' }).unref();
-  } catch {
-    // Caller is expected to print the URL anyway as a fallback
-  }
-}
-
 export { frontendUrlFor } from '../lib/url-utils';
 
 interface BrowserLoginResult {
@@ -45,7 +34,7 @@ interface BrowserLoginResult {
 
 async function browserLogin(
   opts: { companyId?: number; fresh?: boolean } = {},
-  onReady?: (url: string) => void,
+  onReady?: (url: string, port: number, opened: Promise<boolean>) => void,
 ): Promise<BrowserLoginResult> {
   const state = crypto.randomBytes(32).toString('hex');
 
@@ -132,8 +121,8 @@ async function browserLogin(
       if (opts.companyId) params.set('company', String(opts.companyId));
       if (opts.fresh) params.set('fresh', '1');
       const url = `${frontendUrlFor(config.apiUrl)}/auth/cli-auth?${params.toString()}`;
-      if (onReady) onReady(url);
-      openBrowser(url);
+      const opened = openUrl(url);
+      if (onReady) onReady(url, port, opened);
     });
   });
 }
@@ -313,13 +302,30 @@ authCommand
       if (!usePassword) {
         let spinner: ReturnType<typeof ora> | null = null;
         try {
-          const result = await browserLogin({ companyId: options.company, fresh: options.fresh }, (url) => {
+          let headlessNote: Promise<void> = Promise.resolve();
+          const result = await browserLogin({ companyId: options.company, fresh: options.fresh }, (url, port, opened) => {
             console.log('');
             console.log(chalk.dim('  Opening browser to authenticate...'));
             console.log(chalk.dim(`  If it does not open, visit: ${url}`));
             console.log('');
             spinner = ora('Waiting for browser authentication...').start();
+            // No browser here (a server, SSH, a container): say so instead of
+            // waiting five minutes in silence. The sign-in page hands the login
+            // back to this machine's port ${port}, so a phone or another computer
+            // can only finish it through an SSH tunnel; an API key always works.
+            headlessNote = opened.then((ok) => {
+              if (ok) return;
+              const sp = spinner as ReturnType<typeof ora> | null;
+              sp?.stop();
+              console.log(chalk.yellow('  No browser on this machine.'));
+              console.log(chalk.dim('  Easiest: sign in with an API key instead:  solid auth login -t sk_solid_...'));
+              console.log(chalk.dim(`  Or, from a computer with a browser:  ssh -L ${port}:127.0.0.1:${port} <this machine>`));
+              console.log(chalk.dim('  then open the link above on that computer.'));
+              console.log('');
+              sp?.start();
+            });
           });
+          await headlessNote;
           // TS narrows `spinner` to never because the closure assignment is
           // invisible from the outer scope. Cast back to preserve typing.
           if (spinner) (spinner as ReturnType<typeof ora>).stop();

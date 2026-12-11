@@ -22,6 +22,7 @@ import { isJsonOutput } from '../lib/json-output';
 import { mintOwnerPreview } from '../lib/owner-preview';
 import { fail } from '../lib/command-kit';
 import { fetchSites, primarySite, publicUrlForPage, resolvePublicUrl, resolveSiteRef } from '../lib/page-url';
+import { openUrl } from '../lib/open-url';
 
 export const pagesCommand = new Command('pages')
   .description('Website page management');
@@ -526,9 +527,7 @@ pagesCommand
       );
       console.log(chalk.dim(`  Expires ${d.expires_at}`));
       if (options.open) {
-        const { execFile } = await import('child_process');
-        const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open';
-        execFile(opener, [url], () => undefined);
+        if (!(await openUrl(url))) console.log(chalk.dim('  No browser on this machine: open the link above on another device.'));
       }
     } catch (error) {
       fail(spinner, 'Failed to create preview link', error);

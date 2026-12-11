@@ -23,6 +23,7 @@ import { isJsonOutput, printJson } from '../lib/json-output';
 import { frontendUrlFor } from '../lib/url-utils';
 import { config } from '../lib/config';
 import { fail, confirm } from '../lib/command-kit';
+import { openUrl } from '../lib/open-url';
 
 type Row = Record<string, unknown>;
 interface Deps {
@@ -476,9 +477,7 @@ export function registerDesigner(forms: Command, d: Deps): void {
       if (isJsonOutput(opts)) { printJson({ survey_id: Number(id), preview_url: url }); return; }
       console.log(url);
       if (opts.open) {
-        const { exec } = await import('child_process');
-        const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open';
-        exec(`${cmd} "${url}"`);
+        if (!(await openUrl(url))) console.log(chalk.dim('  No browser on this machine: open the link above on another device.'));
       }
     });
 

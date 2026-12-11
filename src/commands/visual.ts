@@ -14,10 +14,10 @@
  * ================================================================================
  */
 
-import { exec } from 'child_process';
 
 import chalk from 'chalk';
 import { Command } from 'commander';
+import { openUrl } from '../lib/open-url';
 
 function getWebBase(host?: string): string {
   if (host) {
@@ -32,11 +32,8 @@ function getWebBase(host?: string): string {
 }
 
 function openInBrowser(url: string): void {
-  const platform = process.platform;
-  const cmd =
-    platform === 'darwin' ? 'open' : platform === 'win32' ? 'start ""' : 'xdg-open';
-  exec(`${cmd} "${url}"`, (err) => {
-    if (err) {
+  void openUrl(url).then((ok) => {
+    if (!ok) {
       console.log(chalk.yellow(`\n  Couldn't open automatically. Open this URL manually:`));
       console.log(`  ${chalk.cyan(url)}\n`);
     }
