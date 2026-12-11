@@ -82,7 +82,7 @@ productFormsCommand
     say(r, 'Made it.');
     line('Form', r.id ?? r.form_id);
     line('Draft', r.draft_no);
-    line('Preview', r.preview_url);
+    line('Code', r.public_code);
     console.log(chalk.dim('It is not live yet. Change it with edit, look with preview, undo any change.'));
   });
 
@@ -99,7 +99,7 @@ productFormsCommand
     line('Latest', f.latest_draft_no);
     const spec = r.draft?.spec || r.spec || {};
     (spec.steps || []).forEach((s: any, i: number) => console.log(`  ${i + 1}. ${s.title || s.id}  ${chalk.dim(s.kind || '')}`));
-    for (const rule of spec.rules || []) if (rule.text) console.log(`  ${chalk.dim('rule')} ${rule.text}`);
+    for (const rule of spec.rules || []) if (rule.words || rule.text) console.log(`  ${chalk.dim('rule')} ${rule.words || rule.text}`);
     if (spec.pricing?.mode) line('Prices', spec.pricing.mode);
     if (r.summary) console.log(chalk.dim(`\n${r.summary}`));
   });
@@ -178,8 +178,9 @@ productFormsCommand
     const r = await run('product_form.share', args, opts, 'Getting the share links...');
     if (!r) return;
     line('Link', r.link || r.url);
-    line('Embed', r.embed || r.embed_code);
-    line('QR', r.qr_url || r.qr || (r.qrs && JSON.stringify(r.qrs)));
+    line('Embed', r.embed_code || r.embed);
+    // each QR is {label, url, image_url}: print the label and the link it opens, never the picture itself
+    for (const q of Array.isArray(r.qr) ? r.qr : []) line(`QR ${q.label}`, q.url);
     if (r.summary) console.log(chalk.dim(`\n${r.summary}`));
   });
 
@@ -210,7 +211,7 @@ productFormsCommand
     const r = await run('product_design.list', args, opts, 'Reading designs...');
     if (!r) return;
     for (const d of r.designs || []) {
-      console.log(`${chalk.bold(String(d.id ?? d.design_id).padEnd(8))} ${String(d.status || '').padEnd(14)} ${d.customer || d.name || ''}  ${chalk.dim(`${d.form || ''} ${d.source || ''} ${d.updated_at || ''}`.trim())}`);
+      console.log(`${chalk.bold(String(d.id ?? d.design_id).padEnd(8))} ${String(d.status || '').padEnd(14)} ${(d.person?.name || d.customer || d.name || 'Someone').padEnd(20)} ${chalk.dim(`${d.form_name || d.form || ''} ${d.source || ''} ${d.updated_at || d.created_at || ''}`.trim())}`);
     }
     console.log(chalk.dim(`\n${r.summary || `${(r.designs || []).length} designs.`}`));
   });
@@ -227,7 +228,8 @@ productFormsCommand
     line('Person', r.person?.name || d.customer);
     line('Source', d.source);
     line('Zip', d.zip);
-    for (const [step, picks] of Object.entries(d.picks || {})) console.log(`  ${step}: ${Array.isArray(picks) ? (picks as unknown[]).join(', ') : picks}`);
+    // picks are [{step, step_id, choices:[{label}]}]
+    for (const p of Array.isArray(d.picks) ? d.picks : []) console.log(`  ${p.step}: ${(p.choices || []).map((c: any) => c.label).join(', ')}`);
     for (const e of r.events || []) console.log(`  ${chalk.dim(e.at || '')} ${e.kind}`);
     if (r.summary) console.log(chalk.dim(`\n${r.summary}`));
   });
