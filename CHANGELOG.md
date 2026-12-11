@@ -4,6 +4,8 @@ All notable changes to `@solidnumber/cli` will be documented in this file.
 
 ## [Unreleased]
 
+- **`solid product-forms`** (alias `solid pf`). Let a customer build what they want with pictures, then book a visit or order. `list`, `new "<sentence>"` (`--from site|catalog|starter|blank`, `--starter`), `show`, `edit`, `undo`, `preview`, `publish` (asks first, `--yes` skips), `pause`, `resume`, `share` (`--qr <label>`), `new-link`, `designs` (`--form`, `--status`), `design`, `export --csv`, `choices`.
+
 ## [2.35.0] — 2026-12-05
 
 **Put Live on any website or app, work on your site from your own folder, and get a key without seeing it.**

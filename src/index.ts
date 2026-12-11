@@ -160,6 +160,7 @@ import { draftsCommand } from './commands/drafts';
 import { publishCommand } from './commands/publish';
 import { inboundCommand } from './commands/inbound';
 import { formsCommand } from './commands/forms';
+import { productFormsCommand } from './commands/product_forms';
 import { embedCommand } from './commands/embed';
 import { emailsCommand } from './commands/emails';
 import { landingCommand } from './commands/landing';
@@ -565,6 +566,7 @@ program.addCommand(blogCommand);
 program.addCommand(landingCommand);
 program.addCommand(chatWidgetsCommand);
 program.addCommand(formsCommand);
+program.addCommand(productFormsCommand);
 program.addCommand(embedCommand);
 
 // Email
