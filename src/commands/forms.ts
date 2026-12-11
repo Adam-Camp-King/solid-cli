@@ -115,49 +115,9 @@ formsCommand
   });
 
 
-// ⛔ WHAT IS STILL ON REST, AND WHY — checked 2026-08-26, not assumed.
-//
-//   update / delete   no survey.update or survey.delete verb exists. Inventing
-//                     a CLI-only path to a destructive operation is worse than
-//                     an honest REST call; these move when the verbs do.
-//   export            no verb — it streams a file (csv/excel/pdf), which the
-//                     JSON verb envelope has no shape for.
-//   followup          /surveys/<id>/followup drafts follow-ups to RESPONSES.
-//                     review.followup is a different thing entirely (it takes a
-//                     rating and drafts a REVIEW reply), so routing one to the
-//                     other would silently change what the command does.
-//
-// Everything else in this file goes through the verb layer.
-formsCommand
-  .command('update <id>')
-  .description('Update a form')
-  .requiredOption('--file <path>', 'JSON file with update')
-  .action(async (id, opts) => {
-    requireAuth();
-    const body = JSON.parse((await import('fs')).readFileSync(opts.file, 'utf-8'));
-    const s = ora('Updating...').start();
-    try {
-      await apiClient.put(`/api/v1/surveys/${id}`, body);
-      s.succeed(chalk.green('Updated'));
-    } catch (e) { fail(s, 'Failed', e); }
-  });
-
-formsCommand
-  .command('delete <id>')
-  .description('Delete a form (prompts by default)')
-  .option('-y, --yes', 'Skip confirmation prompt')
-  .action(async (id: string, opts: { yes?: boolean }) => {
-    requireAuth();
-    const { confirm } = await import('../lib/command-kit');
-    const ok = await confirm(`Delete form ${id}?`, { autoConfirm: Boolean(opts.yes) });
-    if (!ok) { console.error(chalk.dim('  Cancelled.')); process.exit(1); }
-    const s = ora({ text: 'Deleting...', stream: process.stderr }).start();
-    try {
-      await apiClient.delete(`/api/v1/surveys/${id}`);
-      s.succeed(chalk.green('Deleted'));
-    } catch (e) { fail(s, 'Failed', e); }
-  });
-
+// update, delete and export go through survey.update / survey.delete / survey.export now
+// (forms-designer.ts). followup stays on REST: review.followup drafts a REVIEW reply from a
+// rating, a different thing from /surveys/<id>/followup, which drafts follow-ups to responses.
 formsCommand
   .command('generate <prompt>')
   .description('Generate a form from an AI prompt')
@@ -280,33 +240,6 @@ formsCommand
     }
   });
 
-formsCommand
-  .command('export <id>')
-  .description('Export submissions (csv, excel, pdf)')
-  .option('-f, --format <fmt>', 'csv | excel | pdf', 'csv')
-  .option('-o, --output <path>', 'Write to file (default: stdout)')
-  .action(async (id, opts) => {
-    requireAuth();
-    const fmt = String(opts.format).toLowerCase();
-    if (!['csv', 'excel', 'pdf'].includes(fmt)) {
-      console.error(chalk.red('--format must be csv, excel, or pdf'));
-      process.exit(1);
-    }
-    const s = ora(`Exporting ${fmt}...`).start();
-    try {
-      const res = await apiClient.get(`/api/v1/surveys/${id}/export/${fmt}`);
-      const body = typeof res.data === 'string' ? res.data : JSON.stringify(res.data);
-      if (opts.output) {
-        (await import('fs')).writeFileSync(opts.output, body);
-        s.succeed(chalk.green(`Saved to ${opts.output}`));
-      } else {
-        s.stop();
-        process.stdout.write(body);
-      }
-    } catch (e) { fail(s, 'Failed', e); }
-  });
-
-
 // ── the verb seam ──────────────────────────────────────────────────────────
 //
 // ⛔ EVERYTHING BELOW CALLS VERBS, NOT REST. The commands above this line wrap
@@ -374,9 +307,17 @@ formsCommand
 
 formsCommand
   .command('publish <id>')
-  .description('Publish a draft — it starts taking answers')
-  .action(async (id) => {
+  .description('Publish a draft — it starts taking answers (asks first; --yes skips)')
+  .option('-y, --yes', 'Skip the confirmation prompt')
+  .action(async (id, opts: { yes?: boolean }) => {
     requireAuth();
+    const { confirm } = await import('../lib/command-kit');
+    let title = String(id);
+    try {
+      title = String((await callVerb('form.describe', { form_id: String(id), provider: 'native' })).title ?? id);
+    } catch { /* the publish below reports a form that is not there */ }
+    const ok = await confirm(`Publish "${title}" now. Customers can open it.`, { autoConfirm: Boolean(opts.yes) });
+    if (!ok) { console.error(chalk.dim('  Cancelled. Nothing published.')); process.exitCode = 1; return; }
     const s = ora(`Publishing ${id}...`).start();
     try {
       const out = await callVerbConfirmed('survey.publish', { survey_id: Number(id) });
@@ -890,7 +831,15 @@ formsCommand
   });
 
 import { appendExamples as __appendExamplesForms, fail } from '../lib/command-kit';
+import { registerDesigner } from './forms-designer';
+registerDesigner(formsCommand, { callVerb, callVerbConfirmed, requireAuth, lifecycleTag });
 __appendExamplesForms(formsCommand, [
+  { cmd: 'solid forms new --starter after-visit', why: 'A ready-made draft; nothing is sent' },
+  { cmd: 'solid forms questions <id>', why: 'The numbered questions' },
+  { cmd: 'solid forms branch <id> 2 --when 0-6 --go end', why: 'Send low scores somewhere else' },
+  { cmd: 'solid forms share <id> --qr qr.svg', why: 'Link, QR for print, embed code' },
+  { cmd: 'solid forms send <id> --group <tag>', why: 'Shows the count; add --confirm to send' },
+  { cmd: 'solid forms design <id>', why: 'Add, edit, branch, look and publish, step by step' },
   { cmd: 'solid forms list', why: 'Every form with its lifecycle, across every provider' },
   { cmd: 'solid forms build --intent intake --save', why: "A starter in this industry's own words" },
   { cmd: 'solid forms publish <id>', why: 'A draft starts taking answers' },

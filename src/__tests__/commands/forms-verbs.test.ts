@@ -138,7 +138,7 @@ describe('solid forms — the lifecycle goes through verbs', () => {
   it('publish calls survey.publish WITH consent', async () => {
     mockPost.mockResolvedValue({ data: { status: 'ok' } });
 
-    await run('forms', ['publish', '2']);
+    await run('forms', ['publish', '2', '--yes']);
 
     expect(mockPost).toHaveBeenCalledWith('/api/v1/agent/survey/publish', {
       survey_id: 2,
@@ -499,9 +499,8 @@ describe('the legacy REST seam is closed where a verb exists', () => {
     expect(body.confirm).toBe(true);
   });
 
-  it('⛔ only the four documented commands still touch REST', () => {
-    // update/delete (no verb exists), export (streams a file), followup
-    // (review.followup is a DIFFERENT operation). Anything else appearing here
+  it('⛔ only followup still touches REST', () => {
+    // followup (review.followup is a DIFFERENT operation). update/delete/export are verbs now. Anything else appearing here
     // means a command grew its own endpoint instead of using the verb layer.
     const fs = require('fs') as typeof import('fs');
     const path = require('path') as typeof import('path');
@@ -509,6 +508,6 @@ describe('the legacy REST seam is closed where a verb exists', () => {
       path.join(__dirname, '..', '..', 'commands', 'forms.ts'), 'utf-8');
     const hits = src.split('\n').filter(
       (l) => l.includes('/api/v1/surveys') && !l.trimStart().startsWith('//'));
-    expect(hits).toHaveLength(4);
+    expect(hits).toHaveLength(1);
   });
 });
