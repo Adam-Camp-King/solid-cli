@@ -189,10 +189,26 @@ describe('forms designer — one verb per command, consent travels, no company_i
       branches: { '0': 'q3', '1': 'q3', '2': 'q3', '10': '__end__' }, next_id: 'q2', confirm: true });
   });
 
-  it('branch --clear sends empty branches; an unpaired --when is refused before any write', async () => {
+  it('branch reads what the question has and merges: new pairs override, the rest stay, --else only when given', async () => {
+    answers({ [D]: DESCRIBE, '/api/v1/agent/form/branches': { questions: [
+      { id: 'q1', branches: { '0': 'q2', '9': 'q3', 'Yes': 'q3' }, next_id: 'q3' }] } });
+    await run(['branch', '42', '1', '--when', '0', '--go', 'end', '--when', 'yes', '--go', '2']);
+    expect(calls('/api/v1/agent/form/branches')[0][1]).toEqual({ survey_id: 42, confirm: undefined });
+    expect(calls('/api/v1/agent/form/set-branch')[0][1]).toEqual({
+      form_id: '42', question_id: 'q1', branches: { '9': 'q3', '0': '__end__', 'yes': 'q2' }, next_id: 'q3', confirm: true });
+  });
+
+  it('branch --else alone changes only where other answers go', async () => {
+    answers({ [D]: DESCRIBE, '/api/v1/agent/form/branches': { questions: [{ id: 'q1', branches: { '1': 'q2' }, next_id: '' }] } });
+    await run(['branch', '42', '1', '--else', 'end']);
+    expect(calls('/api/v1/agent/form/set-branch')[0][1]).toMatchObject({ branches: { '1': 'q2' }, next_id: '__end__' });
+  });
+
+  it('branch --clear sends empty branches and never reads them first; an unpaired --when is refused before any write', async () => {
     answers({ [D]: DESCRIBE });
     await run(['branch', '42', '1', '--clear']);
     expect(calls('/api/v1/agent/form/set-branch')[0][1]).toMatchObject({ branches: {}, next_id: '' });
+    expect(calls('/api/v1/agent/form/branches')).toHaveLength(0);
     mockPost.mockClear();
     expect((await run(['branch', '42', '1', '--when', '0-6'])).exitCode).toBe(1);
     expect(calls('/api/v1/agent/form/set-branch')).toHaveLength(0);
@@ -296,7 +312,7 @@ describe('forms designer — one verb per command, consent travels, no company_i
 
   it('preview prints the staff preview address and calls no verb', async () => {
     await run(['preview', '42']);
-    expect(logs.join('\n')).toMatch(/\/surveys\/42\/preview$/m);
+    expect(logs.join('\n')).toMatch(/\/dashboard\/forms\/design\/42$/m);
     expect(mockPost).not.toHaveBeenCalled();
   });
 

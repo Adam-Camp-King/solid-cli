@@ -311,7 +311,7 @@ export function registerDesigner(forms: Command, d: Deps): void {
 
   // ── branch ───────────────────────────────────────────────────────────────
   forms.command('branch <id> <question>')
-    .description('Send people where their answer says. REPLACES everything that question had (no read of the current branches yet, so give every rule at once)')
+    .description('Send people where their answer says. Reads what the question already does and MERGES: your --when/--go pairs override the same answers, every other rule is kept, --else overrides the catch-all. --clear takes all branching off')
     .option('--when <answer>', 'An answer, or a range for a scale/NPS like 0-6 (repeat with --go)', collect, [] as string[])
     .option('--go <target>', 'Question number or id, or "end" (pairs with --when, in order)', collect, [] as string[])
     .option('--else <target>', 'Where every other answer goes (a question, or "end")')
@@ -321,21 +321,30 @@ export function registerDesigner(forms: Command, d: Deps): void {
       requireAuth();
       const s = ora('Saving the branching...').start();
       try {
-        if (!opts.clear && (!opts.when.length || opts.when.length !== opts.go.length)) {
-          s.fail(chalk.red('Give each --when its own --go (or --clear to take branching off).'));
+        if (!opts.clear && (opts.when.length !== opts.go.length || (!opts.when.length && !opts.else))) {
+          s.fail(chalk.red('Give each --when its own --go, or --else, or --clear to take branching off.'));
           process.exitCode = 1;
           return;
         }
         const qs = asQs(await read(id));
         const q = resolveQ(qs, question);
-        const branches: Record<string, string> = {};
+        // What the question does now (form.branches), so a new rule never wipes the ones already there.
+        let branches: Record<string, string> = {};
+        let next = '';
         if (!opts.clear) {
+          const now = ((await callVerb('form.branches', { survey_id: Number(id) })).questions ?? []) as Row[];
+          const mine = now.find((x) => String(x.id) === q.id);
+          branches = { ...((mine?.branches as Record<string, string> | undefined) ?? {}) };
+          next = String(mine?.next_id ?? '');
           opts.when.forEach((w, i) => {
             const target = toTarget(qs, opts.go[i]);
-            for (const a of expandWhen(w)) branches[a] = target;
+            for (const a of expandWhen(w)) {
+              for (const k of Object.keys(branches)) if (k.trim().toLowerCase() === a.trim().toLowerCase()) delete branches[k];
+              branches[a] = target;
+            }
           });
+          if (opts.else) next = toTarget(qs, opts.else);
         }
-        const next = !opts.clear && opts.else ? toTarget(qs, opts.else) : '';
         const out = await callVerbConfirmed('form.set_branch', {
           form_id: String(id), question_id: q.id, branches, next_id: next,
         });
@@ -457,12 +466,13 @@ export function registerDesigner(forms: Command, d: Deps): void {
 
   // ── preview ──────────────────────────────────────────────────────────────
   forms.command('preview <id>')
-    .description('The staff preview (works on a draft). Prints the link; --open opens the browser')
+    .description('The designer, with the live preview (works on a draft). Prints the link; --open opens the browser')
     .option('--open', 'Open it in the browser')
     .option('--json', 'Output as JSON')
     .action(async (id: string, opts: { open?: boolean; json?: boolean }) => {
       requireAuth();
-      const url = `${frontendUrlFor(config.apiUrl).replace(/\/$/, '')}/surveys/${encodeURIComponent(id)}/preview`;
+      // The designer: the questions, the live preview of the real page, and Publish (same address the backend prints).
+      const url = `${frontendUrlFor(config.apiUrl).replace(/\/$/, '')}/dashboard/forms/design/${encodeURIComponent(id)}`;
       if (isJsonOutput(opts)) { printJson({ survey_id: Number(id), preview_url: url }); return; }
       console.log(url);
       if (opts.open) {
