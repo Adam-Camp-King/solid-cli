@@ -75,19 +75,19 @@ export const openCommand = new Command('open')
 
     // Dashboard shortcuts (no slug needed)
     if (options.dashboard) {
-      const url = `${appUrl}/dashboard/cms`;
+      const url = `${appUrl}/dashboard/cms/today`;
       console.log(chalk.dim(`Opening: ${url}`));
       await openBrowser(url);
       return;
     }
     if (options.sites) {
-      const url = `${appUrl}/dashboard/cms`;
+      const url = `${appUrl}/dashboard/cms/today`;
       console.log(chalk.dim(`Opening: ${url}`));
       await openBrowser(url);
       return;
     }
     if (options.settings) {
-      const url = `${appUrl}/dashboard/cms/settings`;
+      const url = `${appUrl}/dashboard/cms/domains`;
       console.log(chalk.dim(`Opening: ${url}`));
       await openBrowser(url);
       return;
