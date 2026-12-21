@@ -12,16 +12,43 @@ import { config } from '../lib/config';
 import { apiClient, handleApiError } from '../lib/api-client';
 import { ui } from '../lib/ui';
 import { isJsonOutput } from '../lib/json-output';
+import { siteStatus, sitePull, pageStatusRows, pageStatusLines } from '../lib/site-merge';
 
 export const statusCommand = new Command('status')
   .description('Show your business status and setup overview')
   .option('--json', 'Output as JSON')
   .option('--full', 'Comprehensive snapshot: KB, pages, agents, payment, setup completeness')
   .option('--all', 'Show status for all companies (agencies)')
+  .option('--pages', 'Every page: where it came from, how its design is held, its version, and who changed it last')
   .action(async (options) => {
     if (!config.isLoggedIn()) {
       console.error(chalk.red('Not logged in. Run `solid auth login` first.'));
       process.exit(1);
+    }
+
+    // --pages: the provenance of every page (site.status answers it; an older site answers through site.pull)
+    if (options.pages) {
+      const spinner = isJsonOutput(options) ? null : ora('Reading your pages...').start();
+      try {
+        const status = await siteStatus();
+        const pages = status ? status.pages : await sitePull();
+        if (pages === null) throw new Error('This site could not list its pages. Try again, or run solid update.');
+        const rows = pageStatusRows(pages);
+        if (spinner) spinner.stop();
+        if (isJsonOutput(options)) { console.log(JSON.stringify({ ok: true, pages: rows }, null, 2)); return; }
+        console.log('');
+        console.log(ui.header(`Pages (${rows.length})`));
+        console.log('');
+        pageStatusLines(rows).forEach((l) => console.log(l));
+        console.log('');
+        console.log(chalk.dim('  A brought-in design is the business\'s own: edits to text, pictures and links go through; whole sections need the owner.'));
+        console.log('');
+      } catch (error) {
+        if (spinner) spinner.fail(chalk.red('Failed'));
+        console.error(chalk.red(error instanceof Error && !(error as any).response ? error.message : handleApiError(error).message));
+        process.exit(1);
+      }
+      return;
     }
 
     // Agency mode: show all companies
@@ -237,4 +264,5 @@ import { appendExamples as __ae_status, fail } from '../lib/command-kit';
 __ae_status(statusCommand, [
   { cmd: 'solid status',          why: 'Overall setup + progress' },
   { cmd: 'solid status --json',   why: 'Scriptable snapshot' },
+  { cmd: 'solid status --pages',  why: 'Each page: origin, design mode, version, who changed it last' },
 ]);

@@ -213,11 +213,14 @@ export const pullCommand = new Command('pull')
                 JSON.stringify(fileContent, null, 2) + '\n'
               );
 
+              // The version it was pulled at: `solid push` sends it back as expected_version.
+              const pulledVersion = w?.version ?? pageData.version;
               manifest.pages[filename] = {
                 id: pageData.id,
                 slug: pageData.slug,
                 updated_at: pageData.updated_at || new Date().toISOString(),
-              };
+                ...(typeof pulledVersion === 'number' ? { version: pulledVersion } : {}),
+              } as any;
               totalFiles++;
             } catch {
               // Skip pages that fail to load individually

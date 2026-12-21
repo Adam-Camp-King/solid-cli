@@ -20,6 +20,29 @@ import * as path from 'path';
 import { config } from '../lib/config';
 import { apiClient, handleApiError } from '../lib/api-client';
 import { isJsonOutput } from '../lib/json-output';
+import { readBase, mineOf, siteDiff, diffLines, WorkingPage } from '../lib/site-merge';
+
+/**
+ * `solid diff --remote`: what the SITE would do with your files (site.diff) — each piece you
+ * changed, and each one that changed on the site too. Reads only. Returns the page answers.
+ */
+export async function remoteDiff(dir: string, manifest: Record<string, any>): Promise<{ answer: Record<string, any>; skipped: string[]; named: (id: number) => string | undefined }> {
+  const pagesDir = path.join(dir, 'pages');
+  const forDiff: Array<{ page_id: number; base: WorkingPage; mine: WorkingPage; file: string }> = [];
+  const skipped: string[] = [];
+  const files = fs.existsSync(pagesDir) ? fs.readdirSync(pagesDir).filter((f) => f.endsWith('.json')) : [];
+  for (const file of files) {
+    const id = manifest?.pages?.[file]?.id;
+    const base = id ? readBase(dir, id) : null;
+    if (!id || !base) { skipped.push(file); continue; }
+    try {
+      const data = JSON.parse(fs.readFileSync(path.join(pagesDir, file), 'utf-8'));
+      forDiff.push({ page_id: id, base, mine: mineOf(base, data), file });
+    } catch { skipped.push(file); }
+  }
+  const answer = forDiff.length ? await siteDiff(forDiff) : { pages: [] };
+  return { answer, skipped, named: (id) => forDiff.find((x) => x.page_id === id)?.file };
+}
 
 // ─── Deep diff helpers ───────────────────────────────────────────────
 
@@ -133,6 +156,7 @@ export const diffCommand = new Command('diff')
   .option('--pages-only', 'Only show page changes')
   .option('--kb-only', 'Only show KB changes')
   .option('--summary', 'Just file names, no content details')
+  .option('--remote', 'Ask the site what it would do with your files (site.diff): your changes and the ones made on the site since you pulled')
   .option('--json', 'Structured JSON output (exit 1 if changes present)')
   .action(async (options) => {
     if (!config.isLoggedIn()) {
@@ -158,6 +182,29 @@ export const diffCommand = new Command('diff')
 
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
     const jsonMode = !!options.json;
+
+    if (options.remote) {
+      try {
+        const { answer, skipped, named } = await remoteDiff(dir, manifest);
+        const changed = (answer.pages || []).filter((p: any) => (p.taken?.length || p.changes?.length || p.conflicts?.length)).length;
+        if (jsonMode) {
+          console.log(JSON.stringify({ ok: true, remote: true, skipped, ...answer }, null, 2));
+        } else {
+          console.log('');
+          diffLines(answer, named).forEach((l) => console.log(l));
+          for (const s of skipped) console.log(chalk.dim(`    pages/${s}: no pulled copy to compare (run solid pull)`));
+          console.log('');
+          console.log(chalk.dim('  Reads only. Nothing was changed.'));
+        }
+        process.exit(changed === 0 ? 0 : 1);
+      } catch (error) {
+        const err = handleApiError(error);
+        if (jsonMode) console.log(JSON.stringify({ ok: false, error: 'diff_failed', message: err.message }));
+        else console.error(chalk.red(`Failed to diff: ${err.message}`));
+        process.exit(2);
+      }
+    }
+
     const spinner = jsonMode ? null : ora('Fetching current production state...').start();
 
     const result: JsonResult = {
@@ -369,5 +416,6 @@ __ae_diff(diffCommand, [
   { cmd: 'solid diff',                 why: 'Local files vs production' },
   { cmd: 'solid diff --pages',         why: 'Pages only' },
   { cmd: 'solid diff --kb',            why: 'KB entries only' },
+  { cmd: 'solid diff --remote',        why: 'What the site would do with your files (reads only)' },
   { cmd: 'solid diff --json',          why: 'Machine-readable diff' },
 ]);

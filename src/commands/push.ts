@@ -12,7 +12,10 @@
  * All changes are scoped to the authenticated company_id.
  */
 
-import { readBase, mineOf, sitePush, sitePull, saveBase, fileOf, WorkingPage } from '../lib/site-merge';
+import {
+  readBase, mineOf, sitePush, sitePull, saveBase, fileOf, WorkingPage,
+  siteDiff, classifyPushResult, staleLines, confirmLines, isBroughtIn, replacesWholeSections, diffLines,
+} from '../lib/site-merge';
 import { Command } from 'commander';
 import ora from '../lib/spinner';
 import chalk from 'chalk';
@@ -133,6 +136,8 @@ export const pushCommand = new Command('push')
   .option('--kb-only', 'Only push KB changes')
   .option('--settings-only', 'Only push website settings')
   .option('--force', 'Skip conflict detection (overwrite remote changes)')
+  .option('--replace-theirs', 'Allow replacing whole sections of a design the business brought in (the owner must approve)')
+  .option('--owner-confirm <token>', 'The approval token the owner confirmed (used with --replace-theirs)')
   .option('--all-companies', 'Push to all companies (agency bulk mode)')
   .option('--flush', 'Replay every queued offline mutation under .solid/queue/ (A+.6). Bypasses the normal file-changes push.')
   .action(async (options) => {
@@ -316,6 +321,30 @@ export const pushCommand = new Command('push')
         console.log(`    ${c.kind}/${c.file}`);
         for (const f of c.changed) console.log(chalk.dim(`        ${f}: ${show(c.before[f])}  →  ${show(c.args[f])}`));
       }
+      // Pages with a pulled copy: what the site itself would do with them (site.diff), piece by piece.
+      if (!options.kbOnly && !options.settingsOnly) {
+        const forDiff: Array<{ page_id: number; base: WorkingPage; mine: WorkingPage; file: string }> = [];
+        for (const page of changes.pages) {
+          const id = page.action === 'update' ? manifest.pages[page.file]?.id : undefined;
+          const base = id ? readBase(baseDir, id) : null;
+          if (id && base) forDiff.push({ page_id: id, base, mine: mineOf(base, page.data), file: page.file });
+        }
+        if (forDiff.length) {
+          console.log('');
+          console.log(chalk.bold('  What the site would do (site.diff):'));
+          try {
+            const out = await siteDiff(forDiff);
+            diffLines(out, (pid) => forDiff.find((x) => x.page_id === pid)?.file).forEach((l) => console.log(l));
+            for (const f of forDiff) {
+              if (isBroughtIn(f.base) && replacesWholeSections(f.base, f.mine) && !options.replaceTheirs) {
+                console.log(chalk.yellow(`    ! pages/${f.file} replaces whole sections of a brought-in design: a real push needs --replace-theirs and the owner's approval`));
+              }
+            }
+          } catch (error) {
+            console.log(chalk.yellow(`    (could not read the site's diff: ${handleApiError(error).message})`));
+          }
+        }
+      }
       console.log('');
       console.log(chalk.dim('  Dry run — no changes made.'));
       return;
@@ -402,7 +431,16 @@ export const pushCommand = new Command('push')
           const knownId = page.action === 'update' ? manifest.pages[page.file]?.id : undefined;
           const base = knownId ? readBase(baseDir, knownId) : null;
           if (knownId && base && !options.force) {
-            merging.push({ page_id: knownId, base, mine: mineOf(base, page.data), file: page.file, data: page.data });
+            const mine = mineOf(base, page.data);
+            // A brought-in design is the business's own: replacing whole sections of it needs the owner.
+            if (isBroughtIn(base) && replacesWholeSections(base, mine) && !options.replaceTheirs) {
+              console.error(chalk.red(`    Not saved: pages/${page.file} replaces whole sections of a design the business brought in.`));
+              console.error(chalk.dim('      Edits to text, pictures, links and slots go through as they are.'));
+              console.error(chalk.dim('      To replace whole sections: solid push --replace-theirs (the owner approves it; the site names the one step).'));
+              errors++;
+              continue;
+            }
+            merging.push({ page_id: knownId, base, mine, file: page.file, data: page.data });
             continue;
           }
           if (page.action === 'update' && manifest.pages[page.file]?.id) {
@@ -417,6 +455,9 @@ export const pushCommand = new Command('push')
             if (page.data.layout_json) updateData.layout_json = page.data.layout_json;
             if (page.data.is_published !== undefined) updateData.is_published = page.data.is_published;
             if (page.data.is_landing_page !== undefined) updateData.is_landing_page = page.data.is_landing_page;
+            // The version this file was pulled at: the site refuses the write if the page moved on since.
+            const pulledVersion = (manifest.pages[page.file] as any)?.version;
+            if (typeof pulledVersion === 'number') updateData.expected_version = pulledVersion;
 
             await apiClient.pageUpdate(pageId, updateData);
             pushed++;
@@ -452,17 +493,27 @@ export const pushCommand = new Command('push')
       // ── Merged by the site, piece by piece (lib/site-merge.ts) ──
       if (merging.length) {
         try {
-          const out = await sitePush(merging.map(({ page_id, base, mine }) => ({ page_id, base, mine })));
+          const out = await sitePush(
+            merging.map(({ page_id, base, mine }) => ({ page_id, base, mine })),
+            { replaceTheirs: !!options.replaceTheirs, ownerConfirm: options.ownerConfirm },
+          );
           for (const r of out.pages || []) {
             const m = merging.find((x) => x.page_id === r.page_id);
             const name = `pages/${m?.file ?? r.slug ?? r.page_id}`;
-            if (r.result === 'saved') {
+            const kind = classifyPushResult(r as any);
+            if (kind === 'saved') {
               console.log(`    ${chalk.green('✓')} ${name} ${chalk.dim('saved as a draft')}`);
               pushed++;
-            } else if (r.result === 'refused') {
+            } else if (kind === 'stale') {
+              staleLines(name, r as any, m?.base.version).forEach((l) => console.error(chalk.red(`    ${l}`)));
+              errors++;
+            } else if (kind === 'needs_confirm') {
+              confirmLines(name, r as any).forEach((l) => console.error(chalk.red(`    ${l}`)));
+              errors++;
+            } else if (kind === 'refused') {
               console.error(chalk.red(`    Failed: ${name} — ${r.message || r.reason}`));
               errors++;
-            } else if (r.result === 'unchanged') {
+            } else if (kind === 'unchanged') {
               console.log(`    ${chalk.dim('·')} ${name} ${chalk.dim('nothing new to save')}`);
             }
             for (const c of r.conflicts || []) {
@@ -470,7 +521,7 @@ export const pushCommand = new Command('push')
                 chalk.dim(`(conflict ${c.conflict_id}; site.resolve_conflict picks a side)`));
             }
             // Slug and published state are not part of the merge: sent as before when the file changed them.
-            if (m && r.result !== 'refused') {
+            if (m && (kind === 'saved' || kind === 'unchanged' || kind === 'conflicts_only')) {
               const extra: Record<string, unknown> = {};
               if (m.data.slug && m.data.slug !== m.base.slug) extra.slug = m.data.slug;
               if (m.data.is_published !== undefined && m.data.is_published !== m.base.is_published) {
@@ -480,13 +531,15 @@ export const pushCommand = new Command('push')
             }
           }
           // The site now holds the merged page: refresh the files and their bases from it.
-          const fresh = await sitePull(merging.map((m) => m.page_id));
+          // Pages that were stopped (stale, needs the owner) keep their files: nothing of yours is lost.
+          const stopped = new Set((out.pages || []).filter((r) => ['stale', 'needs_confirm', 'refused'].includes(classifyPushResult(r as any))).map((r) => r.page_id));
+          const fresh = await sitePull(merging.map((m) => m.page_id).filter((id) => !stopped.has(id)));
           for (const w of fresh || []) {
             const m = merging.find((x) => x.page_id === w.page_id);
             if (!m) continue;
             saveBase(baseDir, w);
             fs.writeFileSync(path.join(baseDir, 'pages', m.file), JSON.stringify(fileOf(w, m.data), null, 2) + '\n');
-            manifest.pages[m.file] = { ...manifest.pages[m.file], updated_at: new Date().toISOString() };
+            manifest.pages[m.file] = { ...manifest.pages[m.file], updated_at: new Date().toISOString(), ...(typeof w.version === 'number' ? { version: w.version } : {}) } as any;
           }
           if (out.conflicts) {
             console.log(chalk.yellow(`    ${out.conflicts} piece(s) were changed on the site as well; nothing of theirs was overwritten.`));
@@ -616,7 +669,8 @@ export const pushCommand = new Command('push')
 import { appendExamples as __ae_push } from '../lib/command-kit';
 __ae_push(pushCommand, [
   { cmd: 'solid push',                  why: 'Upload local file changes (published pages get a draft; publish makes it live)' },
-  { cmd: 'solid push --dry-run',        why: 'Preview the diff before pushing' },
+  { cmd: 'solid push --dry-run',        why: 'Preview the diff before pushing (includes what the site itself would do)' },
+  { cmd: 'solid push --replace-theirs --owner-confirm <token>', why: 'Replace whole sections of a brought-in design, once the owner approved it' },
   { cmd: 'solid push --pages-only',     why: 'Pages only' },
   { cmd: 'solid push --kb-only',        why: 'KB only' },
 ]);

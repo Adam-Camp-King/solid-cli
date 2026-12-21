@@ -372,3 +372,160 @@ export function nestOutcomeLines(o: NestOutcome): string[] {
   if (o.next?.why) lines.push(`          ${o.next.why}`);
   return lines;
 }
+
+// ---------------------------------------------------------------------------
+// Whole-site commands: solid nest site | map | changes | place | rollback-site, and promote
+// The verbs named here are the site verbs (mcp/tools/cms_nest_site_verbs.py) answered through
+// the same dispatch door the rest of the CLI uses.
+// ---------------------------------------------------------------------------
+
+import { apiClient } from '../lib/api-client';
+
+/** Run one verb through the dispatch door and return its answer (the "result" when wrapped). */
+export async function dispatchVerb(verb: string, args: Record<string, unknown>, opts: { write?: boolean } = {}): Promise<Record<string, any>> {
+  const body: Record<string, unknown> = { verb, args };
+  if (opts.write) { body.confirm = true; body.require_confirm = true; }
+  const res = await apiClient.post('/api/v1/ada/cli-dispatch', body);
+  const data = res.data as Record<string, any>;
+  return (data && typeof data === 'object' && data.result && typeof data.result === 'object' ? data.result : data) as Record<string, any>;
+}
+
+/** PURE. nest.import_site_url args. */
+export function siteReadArgs(url: string, flags: { site?: string }): Record<string, unknown> {
+  const args: Record<string, unknown> = { url: normalizeUrl(url) };
+  if (flags.site && /^\d+$/.test(flags.site)) args.site_id = Number(flags.site);
+  return args;
+}
+
+/** PURE. "import_id=slug" pairs (an empty slug leaves a page out) -> the choices object nest.map / nest.apply_map take. */
+export function parseChoices(pairs: string[] | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of pairs || []) {
+    const i = p.indexOf('=');
+    if (i <= 0) throw new Error(`A choice is import_id=slug (or import_id= to leave a page out); got "${p}".`);
+    out[p.slice(0, i).trim()] = p.slice(i + 1).trim();
+  }
+  return out;
+}
+
+/** PURE. nest.map / nest.apply_map args from flags. */
+export function mapArgs(flags: { job?: string; import?: string[]; site?: string; choice?: string[] }): Record<string, unknown> {
+  const args: Record<string, unknown> = {};
+  if (flags.job) args.job_id = flags.job;
+  if (flags.import?.length) args.import_ids = flags.import;
+  if (flags.site && /^\d+$/.test(flags.site)) args.site_id = Number(flags.site);
+  const choices = parseChoices(flags.choice);
+  if (Object.keys(choices).length) args.choices = choices;
+  return args;
+}
+
+/** PURE. The printable lines of a nest.map answer. */
+export function mapLines(m: Record<string, any>): string[] {
+  if (m.ok === false) return [m.message || m.error || 'Could not match the pages.'];
+  const lines: string[] = [];
+  if (m.covers_line) lines.push(m.covers_line);
+  else if (typeof m.covers === 'number' && m.of) lines.push(`Your old site covers ${m.covers} of ${m.of} pages this business needs.`);
+  const row = (r: any) => `  ${String(r.from_slug ?? '').padEnd(24)} → ${r.to_slug ?? '(left out)'}  [${r.import_id}]`;
+  if (m.matched?.length) { lines.push('', 'Matched:'); m.matched.forEach((r: any) => lines.push(row(r))); }
+  if (m.extra?.length) { lines.push('', 'Extra pages (kept):'); m.extra.forEach((r: any) => lines.push(row(r))); }
+  if (m.still_missing?.length) {
+    lines.push('', 'Still missing:');
+    m.still_missing.forEach((r: any) => lines.push(`  ${r.title ?? r.slug ?? JSON.stringify(r)}`));
+  }
+  if (m.skipped?.length) { lines.push('', 'Left out:'); m.skipped.forEach((r: any) => lines.push(`  ${r.from_slug ?? r.import_id}`)); }
+  return lines;
+}
+
+/** PURE. The printable lines of a nest.changes_preview answer. */
+export function changesLines(c: Record<string, any>): string[] {
+  if (c.ok === false) return [c.message || c.error || 'Could not read what bringing these in would change.'];
+  const lines: string[] = ['Bringing these in will also change:'];
+  const skip = new Set(['ok', 'success', 'message', 'undo', 'next']);
+  let any = false;
+  for (const [k, v] of Object.entries(c)) {
+    if (skip.has(k) || v === null || v === undefined) continue;
+    if (Array.isArray(v) && !v.length) continue;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const on = (v as any).default_on;
+      const label = (v as any).says || (v as any).summary || (v as any).message || '';
+      lines.push(`  ${k}${on === false ? '  (off unless you turn it on)' : on === true ? '  (on)' : ''}${label ? `: ${label}` : ''}`);
+    } else if (Array.isArray(v)) {
+      lines.push(`  ${k}: ${v.length}`);
+    } else {
+      lines.push(`  ${k}: ${String(v)}`);
+    }
+    any = true;
+  }
+  if (!any) lines.push('  Nothing outside the pages themselves.');
+  return lines;
+}
+
+/** PURE. The promote request body. accept_fidelity is the score the owner accepted, a whole number. */
+export function promoteBody(flags: { site?: string; subdomain?: string; customDomain?: string; acceptFidelity?: string | boolean; apply?: string }): Record<string, unknown> {
+  const destination: Record<string, unknown> = {};
+  if (flags.site && /^\d+$/.test(flags.site)) destination.site_id = Number(flags.site);
+  if (flags.subdomain?.trim()) destination.subdomain = flags.subdomain.trim();
+  if (flags.customDomain?.trim()) destination.custom_domain = flags.customDomain.trim();
+  const body: Record<string, unknown> = { destination };
+  if (typeof flags.acceptFidelity === 'string') {
+    const n = Number(flags.acceptFidelity);
+    if (!Number.isInteger(n) || n < 0 || n > 100) throw new Error('--accept-fidelity takes the score you accept, a whole number from 0 to 100.');
+    body.accept_fidelity = n;
+  }
+  if (flags.apply) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(flags.apply); } catch { throw new Error('--apply takes a JSON object, for example {"brand":false}.'); }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('--apply takes a JSON object, for example {"brand":false}.');
+    body.apply = parsed;
+  }
+  return body;
+}
+
+export interface PromoteOutcome {
+  promoted: boolean;
+  /** Printed lines, no colour. A refusal never contains the word "Promoted" as a result. */
+  lines: string[];
+  fidelity?: { overall?: number; threshold?: number };
+}
+
+/**
+ * PURE. What a promote answer means. A refusal can arrive as HTTP 409 or (older servers) as a 200
+ * that says ok:false or names a reason: both are NOT promoted. Only an answer that names the page is a promotion.
+ */
+export function promoteOutcome(status: number, data: Record<string, any> | null | undefined, importId: string): PromoteOutcome {
+  const d = (data && typeof data.detail === 'object' && data.detail ? data.detail : data) || {};
+  const refused = status >= 400 || d.ok === false || d.success === false || d.refused === true
+    || d.reason === 'fidelity_below_threshold' || (!!d.error && !d.page_id);
+  if (!refused) return { promoted: true, lines: [] };
+  const fid = (d.fidelity && typeof d.fidelity === 'object' ? d.fidelity : {}) as Record<string, any>;
+  const lines = ['Not promoted.'];
+  if (d.summary || d.message || d.error) lines.push(String(d.summary || d.message || d.error));
+  if (d.reason === 'fidelity_below_threshold' || fid.overall !== undefined) {
+    if (fid.overall !== undefined) lines.push(`Score: ${fid.overall}/100. Needed: ${fid.threshold ?? 'the passing score'}/100.`);
+    const dims = fid.dimensions && typeof fid.dimensions === 'object' ? Object.entries(fid.dimensions as Record<string, number>) : [];
+    if (dims.length) lines.push(`By part: ${dims.map(([k, v]) => `${k} ${v}`).join(' · ')}`);
+    lines.push('Nothing was put on your site.');
+    lines.push(fid.overall !== undefined
+      ? `To take it as it is, on purpose: solid nest promote ${importId} --accept-fidelity ${fid.overall}`
+      : `To take it as it is, on purpose: solid nest promote ${importId} --accept-fidelity <score>`);
+  } else {
+    lines.push('Nothing was put on your site.');
+  }
+  return { promoted: false, lines, fidelity: { overall: fid.overall, threshold: fid.threshold } };
+}
+
+/** Send the promote request and say what happened. Never throws on a refusal; throws on a network or auth failure. */
+export async function runPromote(importId: string, body: Record<string, unknown>): Promise<{ outcome: PromoteOutcome; data: Record<string, any> }> {
+  try {
+    const res = await apiClient.post(`/api/v1/cli/ant/imports/${importId}/promote`, body);
+    const data = (res.data || {}) as Record<string, any>;
+    return { outcome: promoteOutcome(res.status || 200, data, importId), data };
+  } catch (error: any) {
+    const status = error?.response?.status;
+    if (status === 409 || status === 422) {
+      const data = (error.response.data || {}) as Record<string, any>;
+      return { outcome: promoteOutcome(status, data, importId), data };
+    }
+    throw error;
+  }
+}

@@ -34,6 +34,13 @@ import {
   guessPageType,
   readFolder,
   nestExecuteBody,
+  promoteBody,
+  runPromote,
+  dispatchVerb,
+  siteReadArgs,
+  mapArgs,
+  mapLines,
+  changesLines,
   nestOutcome,
   nestOutcomeLines,
   type NestFlags,
@@ -497,19 +504,27 @@ nestCommand
   .option('--site <id>', 'destination Site id (numeric). Omit to use company default.')
   .option('--subdomain <sub>', 'subdomain hint (e.g. "promo"). Stored as intent; no DNS auto-creation.')
   .option('--custom-domain <domain>', 'custom domain (e.g. anglebuild.com)')
+  .option('--accept-fidelity [score]', 'Take a conversion that scores under the bar, on purpose. Give the score the refusal showed; without a score the refusal is shown first.')
+  .option('--apply <json>', 'Which extras come along, as JSON (for example {"brand":false}). See: solid nest changes <import_id>')
   .option('--json', 'machine-readable output')
-  .action(async (importId: string, flags: { site?: string; subdomain?: string; customDomain?: string; json?: boolean }) => {
+  .action(async (importId: string, flags: { site?: string; subdomain?: string; customDomain?: string; acceptFidelity?: string | boolean; apply?: string; json?: boolean }) => {
     requireAuth();
     const json = isJsonOutput(flags);
     const spinner = json ? null : ora(`Promoting ${importId}…`).start();
     try {
-      const destination: Record<string, unknown> = {};
-      if (flags.site && /^\d+$/.test(flags.site)) destination.site_id = Number(flags.site);
-      if (flags.subdomain?.trim()) destination.subdomain = flags.subdomain.trim();
-      if (flags.customDomain?.trim()) destination.custom_domain = flags.customDomain.trim();
-
-      const res = await apiClient.post(`/api/v1/cli/ant/imports/${importId}/promote`, { destination });
-      const data = res.data as Record<string, any>;
+      const body = promoteBody(flags);
+      const { outcome, data } = await runPromote(importId, body);
+      if (!outcome.promoted) {
+        // ⛔ A refusal is never printed as "Promoted". Exit non-zero so a script stops.
+        if (json) {
+          console.log(JSON.stringify({ ok: false, promoted: false, ...data }));
+        } else {
+          if (spinner) spinner.fail(chalk.red('Not promoted'));
+          outcome.lines.slice(1).forEach((l) => console.log(`  ${l}`));
+        }
+        process.exitCode = 1;
+        return;
+      }
 
       // ⛔ The answer named no next step ("Publish when ready."), so an agent had to
       // guess the command (clean-room run, 2026-11-30). It names it, both ways.
@@ -543,6 +558,173 @@ nestCommand
       if (spinner) spinner.fail(chalk.red('Promote failed'));
       // fail() emits the standard error envelope under --json and the red
       // prose otherwise, so the hand-rolled {error} shape is no longer needed.
+      emitErrorAndExit(error);
+    }
+  });
+
+// ---------------------------------------------------------------------------
+// Whole site: read it, match it to the pages the business needs, see what else changes, put it in, undo it.
+// ---------------------------------------------------------------------------
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+nestCommand
+  .command('site <url>')
+  .description('Read a whole site from its address (up to 25 pages, home first). Starts a read; nothing is changed on your site.')
+  .option('--site <id>', 'destination Site id (numeric)')
+  .option('--wait', 'stay until the read is finished')
+  .option('--json', 'machine-readable output')
+  .action(async (url: string, flags: { site?: string; wait?: boolean; json?: boolean }) => {
+    requireAuth();
+    const json = isJsonOutput(flags);
+    try {
+      const start = await dispatchVerb('nest.import_site_url', siteReadArgs(url, flags), { write: true });
+      if (start.ok === false) {
+        if (json) console.log(JSON.stringify(start)); else console.error(chalk.red(`  ${start.message || start.error || 'Could not start the read.'}`));
+        process.exitCode = 1;
+        return;
+      }
+      const jobId = start.job_id as string | undefined;
+      let last: Record<string, any> = start;
+      if (flags.wait && jobId) {
+        for (let i = 0; i < 200; i++) {
+          last = await dispatchVerb('nest.progress', { job_id: jobId });
+          if (last.ok === false || ['done', 'finished', 'complete', 'completed', 'stopped', 'failed'].includes(String(last.state))) break;
+          await sleep(3000);
+        }
+      }
+      if (json) { console.log(JSON.stringify({ ...start, ...(flags.wait ? { progress: last } : {}) })); return; }
+      console.log(chalk.green(`  Reading ${normalizeUrl(url)}`));
+      if (jobId) console.log(ui.label('Job', jobId));
+      for (const l of (Array.isArray(last.lines) ? last.lines : [])) console.log(chalk.dim(`  ${typeof l === 'string' ? l : l.text ?? ''}`));
+      if (jobId) {
+        console.log(chalk.dim(`  Check on it: solid nest map --job ${jobId}`));
+        console.log(chalk.dim('  Nothing is on your site yet.'));
+      }
+    } catch (error) {
+      emitErrorAndExit(error);
+    }
+  });
+
+nestCommand
+  .command('map')
+  .description('Match what was read to the pages this business needs: matched, extra, still missing. Reads only unless --apply.')
+  .option('--job <id>', 'the job from solid nest site')
+  .option('--import <id...>', 'import ids (instead of a job)')
+  .option('--site <id>', 'destination Site id (numeric)')
+  .option('--choice <pair...>', 'import_id=slug puts a page there; import_id= leaves it out')
+  .option('--apply', 'save these choices (links between the pages follow). Nothing is built.')
+  .option('--json', 'machine-readable output')
+  .action(async (flags: { job?: string; import?: string[]; site?: string; choice?: string[]; apply?: boolean; json?: boolean }) => {
+    requireAuth();
+    const json = isJsonOutput(flags);
+    try {
+      let args: Record<string, unknown>;
+      try { args = mapArgs(flags); } catch (e) { console.error(chalk.red(`  ${(e as Error).message}`)); process.exit(1); }
+      if (!args.job_id && !args.import_ids) { console.error(chalk.red('  Give --job <id> (from solid nest site) or --import <id...>.')); process.exit(1); }
+      let out: Record<string, any>;
+      if (flags.apply) {
+        // apply_map takes the import ids; with a job, read them from the map first.
+        let ids = args.import_ids as string[] | undefined;
+        if (!ids) {
+          const m = await dispatchVerb('nest.map', args);
+          ids = [...(m.matched || []), ...(m.extra || []), ...(m.skipped || [])].map((r: any) => r.import_id).filter(Boolean);
+        }
+        out = await dispatchVerb('nest.apply_map', { import_ids: ids, ...(args.choices ? { choices: args.choices } : {}), ...(args.site_id ? { site_id: args.site_id } : {}) }, { write: true });
+      } else {
+        out = await dispatchVerb('nest.map', args);
+      }
+      if (json) { console.log(JSON.stringify(out)); if (out.ok === false) process.exitCode = 1; return; }
+      mapLines((out.map as Record<string, any>) || out).forEach((l) => console.log(`  ${l}`));
+      if (flags.apply) {
+        console.log(chalk.green(`  ${out.message || 'Saved.'}`));
+        if (out.undo) console.log(chalk.dim('  Undo: run the same command with the choices put back (the answer in --json carries them).'));
+      } else if (out.ok !== false) {
+        console.log('');
+        console.log(chalk.dim('  Next: solid nest changes <import_id...>  — then: solid nest place <import_id...>'));
+      }
+      if (out.ok === false) process.exitCode = 1;
+    } catch (error) {
+      emitErrorAndExit(error);
+    }
+  });
+
+nestCommand
+  .command('changes <import_ids...>')
+  .description('What bringing these pages in will also change (brand, services, forms, phone number, knowledge). Reads only.')
+  .option('--json', 'machine-readable output')
+  .action(async (importIds: string[], flags: { json?: boolean }) => {
+    requireAuth();
+    const json = isJsonOutput(flags);
+    try {
+      const out = await dispatchVerb('nest.changes_preview', { import_ids: importIds });
+      if (json) { console.log(JSON.stringify(out)); if (out.ok === false) process.exitCode = 1; return; }
+      changesLines(out).forEach((l) => console.log(`  ${l}`));
+      if (out.ok === false) process.exitCode = 1;
+    } catch (error) {
+      emitErrorAndExit(error);
+    }
+  });
+
+nestCommand
+  .command('place <import_ids...>')
+  .description('Put every page in as a draft on your site, home first. Nothing goes live. Undo: solid nest rollback-site')
+  .option('--site <id>', 'destination Site id (numeric)')
+  .option('--mode <mode>', 'auto | keep | convert', 'auto')
+  .option('--apply <json>', 'Which extras come along, as JSON (for example {"brand":false}). See: solid nest changes')
+  .option('--json', 'machine-readable output')
+  .action(async (importIds: string[], flags: { site?: string; mode?: string; apply?: string; json?: boolean }) => {
+    requireAuth();
+    const json = isJsonOutput(flags);
+    try {
+      const args: Record<string, unknown> = { import_ids: importIds, mode: flags.mode || 'auto' };
+      if (flags.site && /^\d+$/.test(flags.site)) args.site_id = Number(flags.site);
+      if (flags.apply) {
+        try { args.apply = JSON.parse(flags.apply); } catch { console.error(chalk.red('  --apply takes a JSON object, for example {"brand":false}.')); process.exit(1); }
+      }
+      const out = await dispatchVerb('nest.execute_site', args, { write: true });
+      if (json) { console.log(JSON.stringify(out)); if (out.ok === false) process.exitCode = 1; return; }
+      if (out.ok === false) {
+        console.error(chalk.red(`  ${out.message || out.error || 'Nothing was placed.'}`));
+        process.exitCode = 1;
+        return;
+      }
+      console.log(chalk.green(`  ${out.message || 'Placed as drafts.'}`));
+      console.log(chalk.dim('  Nothing is live. Undo all of it: solid nest rollback-site ' + importIds.join(' ') + ' --confirm'));
+    } catch (error) {
+      emitErrorAndExit(error);
+    }
+  });
+
+nestCommand
+  .command('rollback-site <import_ids...>')
+  .description('Undo a whole-site bring-in: take back every page and what it added, and put the brand back')
+  .option('--confirm', 'Do it. Without this, it only says what would be undone.')
+  .option('--json', 'machine-readable output')
+  .action(async (importIds: string[], flags: { confirm?: boolean; json?: boolean }) => {
+    requireAuth();
+    const json = isJsonOutput(flags);
+    try {
+      if (!flags.confirm) {
+        const plan = { ok: true, would_undo: true, import_ids: importIds, run: `solid nest rollback-site ${importIds.join(' ')} --confirm` };
+        if (json) { console.log(JSON.stringify(plan)); return; }
+        console.log(`  Would take back ${importIds.length} page${importIds.length === 1 ? '' : 's'} and what they added, and put the brand back.`);
+        console.log(chalk.dim('  Anything you changed after it came in is kept.'));
+        console.log(chalk.dim(`  Do it: ${plan.run}`));
+        return;
+      }
+      const out = await dispatchVerb('nest.rollback_site', { import_ids: importIds }, { write: true });
+      if (json) { console.log(JSON.stringify(out)); if (out.ok === false) process.exitCode = 1; return; }
+      if (out.ok === false) {
+        console.error(chalk.red(`  ${out.message || out.error || 'Nothing was undone.'}`));
+        process.exitCode = 1;
+        return;
+      }
+      console.log(chalk.green(`  ${out.message || 'Undone.'}`));
+      for (const e of out.edited || []) console.log(chalk.dim(`  Kept (you changed it): ${e.title ?? e.import_id}`));
+      for (const f of out.failed || []) console.log(chalk.yellow(`  Not undone: ${f.import_id} — ${f.says ?? ''}`));
+      if ((out.failed || []).length) process.exitCode = 1;
+    } catch (error) {
       emitErrorAndExit(error);
     }
   });

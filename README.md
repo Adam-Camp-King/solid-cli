@@ -152,7 +152,9 @@ solid agent mission "Create a Valentine's campaign for VIP customers"
 | `solid status` | Company dashboard |
 | `solid update` | Update everything Solid# on this machine — CLI, MCP server, hook, completion, agent skills, render browser |
 | `solid pull` | Download pages, KB, settings as files |
-| `solid push` | Upload local changes (drafts / unpublished pages) |
+| `solid push` | Upload local changes (drafts / unpublished pages). Sends each page's pulled version; if the site changed since, nothing is overwritten and the conflict is shown. `--dry-run` also prints what the site would do. `--replace-theirs --owner-confirm <token>` replaces whole sections of a brought-in design once the owner approved it |
+| `solid adopt [--plan\|--apply]` | Take a brought-in site under the CMS without changing how it looks: records each page's origin, marks editable spots by attribute only, refused for any page that would render differently |
+| `solid status --pages` | Each page: where it came from, how its design is held, its version, who changed it last |
 | `solid bring <folder>` | START HERE with files or a design: says what it is and which command to run |
 | `solid nest <file\|folder\|url>` | Import a page — says whether the design was kept or converted, and the score |
 | `solid drafts preview <id>` | A private link to look at a page before it is live |
@@ -160,6 +162,12 @@ solid agent mission "Create a Valentine's campaign for VIP customers"
 | `solid leads test` | ONE labelled TEST lead through the live website form — proves form, CRM and alerts |
 | `solid deploy` | Create a shareable preview snapshot — does NOT publish |
 | `solid diff` | Preview changes before pushing |
+| `solid diff --remote` | What the site itself would do with your files: your changes and the ones made on the site since you pulled. Reads only |
+| `solid nest site <url>` | Read a whole site from its address (up to 25 pages). Nothing is changed on your site |
+| `solid nest map --job <id>` | Match what was read to the pages the business needs (`--apply` saves your choices) |
+| `solid nest changes <import_id...>` | What bringing the pages in will also change: brand, services, forms, phone number |
+| `solid nest place <import_id...>` | Put the pages in as drafts, home first. Undo: `solid nest rollback-site <import_id...> --confirm` |
+| `solid nest promote <id> --accept-fidelity <score>` | Take an import the fidelity check refused, on purpose. A refusal prints `Not promoted` with the scores |
 | `solid serve` | Local preview server (localhost:4000) |
 | `solid open <page>` | Open page in web WYSIWYG builder |
 | `solid watch` | Auto-push on file save |
