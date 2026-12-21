@@ -3,7 +3,7 @@
     "version": "synced-from-live-1",
     "source": "solid-backend/schemas/block_schema.py (served live at GET /api/v1/cms/pages/schema)",
     "extracted_from": "block types, props, list item fields, allowed values and examples: solid-backend/schemas/block_schema.py + block_shapes.py (scripts/sync-block-schema.ts); component names and categories: kept by hand",
-    "synced_at": "2026-12-06",
+    "synced_at": "2026-12-21",
     "note": "OFFLINE FALLBACK. `solid schema pages` fetches the live schema first and only uses this file when the API is unreachable — output says so. GENERATED: run `npx ts-node scripts/sync-block-schema.ts`, do not edit."
   },
   "envelope": {
@@ -17,7 +17,10 @@
     ],
     "universal_optional_props": [
       "mcp_tools",
-      "motion"
+      "motion",
+      "variant",
+      "ground",
+      "density"
     ],
     "motion_schema": {
       "type": "object",
@@ -92,6 +95,18 @@
       "shows_when": "items has at least one entry",
       "items": {
         "items": "{id, title, content} — all three; content is plain text"
+      },
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -123,6 +138,18 @@
       "shows_when": "items has at least one entry",
       "items": {
         "items": "{beforeImage, afterImage, label?}"
+      },
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -178,6 +205,18 @@
       "shows_when": "posts has at least one entry — it does not fetch posts itself",
       "items": {
         "posts": "{id, title, excerpt, image?, date?, category?, slug?} — the link is /blog/<slug>"
+      },
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -207,6 +246,18 @@
       "shows_when": "always — it reads the business's real services and times",
       "items": {
         "services": "a list of plain strings, used only as suggestions"
+      },
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -243,6 +294,18 @@
       "shows_when": "hours has an entry (left off, it reads the business's own hours if set)",
       "items": {
         "hours": "a LIST of {day, hours} — day is the full name ('Monday'); hours is text ('8am – 6pm', or 'Closed')"
+      },
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -288,7 +351,8 @@
         "secondaryCtaHref": "unknown — listed by the live schema; the bundled CLI data has no type for it",
         "assetSrc": "unknown — listed by the live schema; the bundled CLI data has no type for it",
         "assetAlt": "unknown — listed by the live schema; the bundled CLI data has no type for it",
-        "assetAlignment": "unknown — listed by the live schema; the bundled CLI data has no type for it"
+        "assetAlignment": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "focal": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       }
     },
     {
@@ -336,6 +400,18 @@
       "shows_when": "always — with nothing set it is a working form: name, email, phone, subject, message",
       "items": {
         "fields": "a name ('email') or {name, label?, type?, required?, placeholder?, options?} — type is text, email, tel, number, textarea or select; giving options makes it a select"
+      },
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -358,7 +434,19 @@
         "targetDate": "2026-12-01T09:00:00Z"
       },
       "example_source": "live",
-      "shows_when": "targetDate"
+      "shows_when": "targetDate",
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
+      }
     },
     {
       "type": "cta",
@@ -380,6 +468,22 @@
         "backgroundStyle": [
           "gradient",
           "solid"
+        ],
+        "variant": [
+          "band",
+          "split",
+          "card",
+          "inline"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
         ]
       },
       "notes": "A button shows only when its link goes somewhere — not empty and not '#'.",
@@ -419,6 +523,16 @@
           "sm",
           "md",
           "lg"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
         ]
       },
       "example": {
@@ -454,6 +568,18 @@
       "shows_when": "faqs has at least one entry",
       "items": {
         "faqs": "{id, question, answer} — the prop is faqs, not items"
+      },
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -471,13 +597,32 @@
         "subtitle": "string",
         "features": "Feature[] — { icon, title, description }",
         "columns": "2 | 3 | 4",
-        "backgroundColor": "string"
+        "backgroundColor": "string",
+        "imageAlt": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "focal": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
       "enums": {
         "columns": [
           "2",
           "3",
           "4"
+        ],
+        "variant": [
+          "cards",
+          "bento",
+          "rows",
+          "numbered",
+          "columns"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
         ]
       },
       "example": {
@@ -506,7 +651,8 @@
       "shows_when": "features has an entry (left empty, it lists the business's own services if it has any)",
       "items": {
         "features": "{icon, title, description} — icon is one of: Zap, Shield, Star, Rocket, Users, BarChart, Lock, Globe, Sparkles, Award, Hammer, Wrench, HardHat, Ruler, PaintRoller, Paintbrush, Drill, Building2, House, Truck, TreePine, Car, Package, Heart, Scissors, Utensils, Stethoscope, CircleCheck, Clock, MapPin, Phone, Calendar. Exact capitals; an unknown name shows Zap."
-      }
+      },
+      "notes": "imageAlt is what a screen reader says about the picture: one plain sentence saying what it shows. Leave it off for a picture that is only decoration. focal is {x, y}, each 0 to 1 (0.5 is the middle): the point a crop keeps in view on a phone and on a wide screen. Leave it off to crop from the centre."
     },
     {
       "type": "gallery",
@@ -521,7 +667,8 @@
         "subtitle": "string",
         "images": "GalleryImage[] — { id, src, alt, caption }",
         "columns": "2 | 3 | 4",
-        "layout": "\"grid\" | \"masonry\""
+        "layout": "\"grid\" | \"masonry\"",
+        "focal": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
       "enums": {
         "columns": [
@@ -532,6 +679,22 @@
         "layout": [
           "grid",
           "masonry"
+        ],
+        "variant": [
+          "grid",
+          "masonry",
+          "rows",
+          "mosaic"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
         ]
       },
       "example": {
@@ -549,7 +712,8 @@
       "shows_when": "images has at least one entry",
       "items": {
         "images": "{url, alt?, caption?} — the field is url, not src"
-      }
+      },
+      "notes": "focal is {x, y}, each 0 to 1 (0.5 is the middle): the point a crop keeps in view on a phone and on a wide screen. Leave it off to crop from the centre."
     },
     {
       "type": "google-reviews",
@@ -566,7 +730,8 @@
         "subtitle": "string",
         "overallRating": "number",
         "totalReviews": "number",
-        "reviews": "Review[] — { author, rating, text, date }"
+        "reviews": "Review[] — { author, rating, text, date }",
+        "rating": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
       "notes": "Leave reviews off to show the business's connected Google reviews.",
       "example": {
@@ -577,6 +742,18 @@
       "shows_when": "reviews has an entry, or the business has Google reviews connected",
       "items": {
         "reviews": "{id, author, rating, text, date?} — date is shown as written"
+      },
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -596,7 +773,14 @@
         "buttonColor": "string",
         "alignment": "\"left\" | \"center\" | \"right\"",
         "backgroundVideo": "string (url, direct .mp4/.webm — plays muted, looping, inline behind the content)",
-        "backgroundVideoPoster": "string (url, image shown until the video plays)"
+        "backgroundVideoPoster": "string (url, image shown until the video plays)",
+        "eyebrow": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "imageAlt": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "focal": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "rating": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "ratingCount": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "license": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "phone": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
       "enums": {
         "backgroundStyle": [
@@ -608,9 +792,25 @@
           "left",
           "center",
           "right"
+        ],
+        "variant": [
+          "centered",
+          "editorial",
+          "giant",
+          "proof"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
         ]
       },
-      "notes": "The button always shows; with no ctaText it reads 'Get Started' — set ctaText and ctaLink. backgroundStyle is worked out when left off: solid if backgroundColor is set, image if backgroundImage is.",
+      "notes": "The button always shows; with no ctaText it reads 'Get Started' — set ctaText and ctaLink. backgroundStyle is worked out when left off: solid if backgroundColor is set, image if backgroundImage is. imageAlt is what a screen reader says about the picture: one plain sentence saying what it shows. Leave it off for a picture that is only decoration. focal is {x, y}, each 0 to 1 (0.5 is the middle): the point a crop keeps in view on a phone and on a wide screen. Leave it off to crop from the centre. variant 'proof' shows phone, license and rating (a number 0 to 5, with the real count in ratingCount): give real values only; any left off is not drawn.",
       "example": {
         "type": "hero",
         "title": "Roof repairs, done in a day",
@@ -639,10 +839,15 @@
         "secondaryCTA": "string",
         "backgroundImage": "string (url)",
         "showVideoButton": "boolean",
+        "textPosition": "unknown — listed by the live schema; the bundled CLI data has no type for it",
         "backgroundVideo": "string (url, direct .mp4/.webm — plays muted, looping, inline behind the content)",
-        "backgroundVideoPoster": "string (url, image shown until the video plays)"
+        "backgroundVideoPoster": "string (url, image shown until the video plays)",
+        "eyebrow": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "imageAlt": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "focal": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "phone": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
-      "notes": "primaryCTA is the button's WORDS (a string); primaryLink is where it goes (default /contact). secondaryCTA shows only with showVideoButton: true, and it goes nowhere — leave it off.",
+      "notes": "primaryCTA is the button's WORDS (a string); primaryLink is where it goes (default /contact). secondaryCTA shows only with showVideoButton: true, and it goes nowhere — leave it off. imageAlt is what a screen reader says about the picture: one plain sentence saying what it shows. Leave it off for a picture that is only decoration. focal is {x, y}, each 0 to 1 (0.5 is the middle): the point a crop keeps in view on a phone and on a wide screen. Leave it off to crop from the centre.",
       "example": {
         "type": "hero-image",
         "title": "Kitchens built to be used",
@@ -652,7 +857,24 @@
         "backgroundImage": "https://example.com/kitchen.jpg"
       },
       "example_source": "live",
-      "shows_when": "title or subtitle"
+      "shows_when": "title or subtitle",
+      "enums": {
+        "textPosition": [
+          "left",
+          "center",
+          "bottom-left"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
+      }
     },
     {
       "type": "hero-split",
@@ -670,10 +892,15 @@
         "primaryCTA": "string",
         "primaryLink": "unknown — listed by the live schema; the bundled CLI data has no type for it",
         "imageUrl": "string",
+        "imageSide": "unknown — listed by the live schema; the bundled CLI data has no type for it",
         "backgroundVideo": "string (url, direct .mp4/.webm — plays muted, looping, inline behind the content)",
-        "backgroundVideoPoster": "string (url, image shown until the video plays)"
+        "backgroundVideoPoster": "string (url, image shown until the video plays)",
+        "eyebrow": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "imageAlt": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "focal": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "phone": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
-      "notes": "primaryCTA is the button's words (a string); primaryLink is where it goes (default /contact).",
+      "notes": "primaryCTA is the button's words (a string); primaryLink is where it goes (default /contact). imageAlt is what a screen reader says about the picture: one plain sentence saying what it shows. Leave it off for a picture that is only decoration. focal is {x, y}, each 0 to 1 (0.5 is the middle): the point a crop keeps in view on a phone and on a wide screen. Leave it off to crop from the centre.",
       "example": {
         "type": "hero-split",
         "title": "Same-day plumbing",
@@ -691,6 +918,22 @@
       "shows_when": "title or subtitle",
       "items": {
         "features": "a list of plain strings — not objects"
+      },
+      "enums": {
+        "imageSide": [
+          "left",
+          "right"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -762,6 +1005,18 @@
       "shows_when": "logos has at least one entry",
       "items": {
         "logos": "{name, imageUrl, href?}"
+      },
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -801,6 +1056,45 @@
       "notes": "Renders a directions card using company context address/phone/hours. No iframe, no API key required."
     },
     {
+      "type": "memberships",
+      "component": "unknown (not in bundled CLI data)",
+      "category": "Uncategorized",
+      "aliases": [
+        "join-membership",
+        "member-signup",
+        "member_signup",
+        "membership"
+      ],
+      "required": [],
+      "props": {
+        "title": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "subtitle": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "plan": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "button_label": "unknown — listed by the live schema; the bundled CLI data has no type for it"
+      },
+      "shows_when": "at least one plan is open for customer sign-up (Memberships -> a plan -> 'Customers can join online'), the business is able to take payments, and, if `plan` is set, that plan is open; otherwise the block shows nothing",
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
+      },
+      "notes": "Reads the plans itself: no plans are written into the block. Each button goes to the business's own sign-up page: /members/<key> for one plan, /members for several. That page checks the email with a code and takes the card; this block never does. `plan` is a plan's join key, not its number.",
+      "example": {
+        "type": "memberships",
+        "title": "Join the gym",
+        "subtitle": "Cancel any time.",
+        "button_label": "Join"
+      },
+      "example_source": "live"
+    },
+    {
       "type": "parallax-tilt-card",
       "component": "unknown (not in bundled CLI data)",
       "category": "Motion",
@@ -834,7 +1128,8 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "tiers": "PricingTier[] — { name, price, period, description, features[], cta, ctaLink, highlighted }"
+        "tiers": "PricingTier[] — { name, price, period, description, features[], cta, ctaLink, highlighted }",
+        "ctaLink": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
       "notes": "highlighted: true adds a 'Most Popular' badge. Use only the business's real prices.",
       "example": {
@@ -859,6 +1154,23 @@
       "shows_when": "tiers has at least one entry",
       "items": {
         "tiers": "{name, price, period?, description, features, cta, ctaLink?, highlighted?} — features is a list of plain strings and MUST be present on every tier; price is shown as written, so include the currency sign; cta is the button's words"
+      },
+      "enums": {
+        "variant": [
+          "cards",
+          "inverted",
+          "compare"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -894,7 +1206,64 @@
       "shows_when": "steps has at least one entry",
       "items": {
         "steps": "{title, description} — the step number is added for you"
+      },
+      "enums": {
+        "variant": [
+          "steps",
+          "numbered",
+          "timeline"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
+    },
+    {
+      "type": "product-form",
+      "component": "unknown (not in bundled CLI data)",
+      "category": "Uncategorized",
+      "aliases": [
+        "design-your-own",
+        "product_form",
+        "productform"
+      ],
+      "required": [
+        "code"
+      ],
+      "props": {
+        "code": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "title": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "subtitle": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "source": "unknown — listed by the live schema; the bundled CLI data has no type for it"
+      },
+      "shows_when": "`code` is a live product form of this business; a paused form shows its phone number, a code that is not theirs shows nothing",
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
+      },
+      "notes": "Draws the form itself: steps, pictures, the visit times. Nothing is written into the block. `code` is the form's public code from product_form.share, not its number. Making a new link (product_form.new_link) stops the old code, so the block needs the new one. The same form also lives on its own page, /design/<code>.",
+      "example": {
+        "type": "product-form",
+        "code": "abc123def456",
+        "title": "Design your own",
+        "subtitle": "Pick what you like. We'll bring the price to you."
+      },
+      "example_source": "live"
     },
     {
       "type": "products",
@@ -962,7 +1331,19 @@
         "subtitle": "Made here, every day."
       },
       "example_source": "live",
-      "shows_when": "the business has a menu published to website or online (Bistro → Menu); otherwise the block shows nothing"
+      "shows_when": "the business has a menu published to website or online (Bistro → Menu); otherwise the block shows nothing",
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
+      }
     },
     {
       "type": "service-area",
@@ -997,6 +1378,18 @@
       "shows_when": "regions has an entry (left off, it reads the business's own service areas if set)",
       "items": {
         "regions": "{id, name, description?}"
+      },
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -1007,7 +1400,9 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "stats": "Stat[] — { value, label, icon }"
+        "stats": "Stat[] — { value, label, icon }",
+        "ctaText": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "ctaLink": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
       "notes": "Any other icon name breaks the block — leave icon off when unsure.",
       "example": {
@@ -1026,6 +1421,22 @@
       "shows_when": "stats has at least one entry",
       "items": {
         "stats": "{id, value, label, icon?} — value is text ('1,200+'); icon is trending, users, globe or zap, or left off"
+      },
+      "enums": {
+        "variant": [
+          "band",
+          "numerals"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -1042,7 +1453,8 @@
       "props": {
         "items": "unknown — listed by the live schema; the bundled CLI data has no type for it",
         "heading": "unknown — listed by the live schema; the bundled CLI data has no type for it",
-        "subheading": "unknown — listed by the live schema; the bundled CLI data has no type for it"
+        "subheading": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "eyebrow": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       }
     },
     {
@@ -1057,13 +1469,29 @@
         "title": "string",
         "subtitle": "string",
         "members": "TeamMember[] — { id, name, role, image, bio }",
-        "columns": "unknown — listed by the live schema; the bundled CLI data has no type for it"
+        "columns": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "focal": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
       "enums": {
         "columns": [
           "2",
           "3",
           "4"
+        ],
+        "variant": [
+          "grid",
+          "portraits",
+          "feature"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
         ]
       },
       "example": {
@@ -1081,7 +1509,8 @@
       "shows_when": "members has at least one entry",
       "items": {
         "members": "{name, title?, bio?, photo_url?, email?, phone?} — note photo_url, with the underscore"
-      }
+      },
+      "notes": "focal is {x, y}, each 0 to 1 (0.5 is the middle): the point a crop keeps in view on a phone and on a wide screen. Leave it off to crop from the centre."
     },
     {
       "type": "testimonials",
@@ -1091,9 +1520,11 @@
       "props": {
         "title": "string",
         "subtitle": "string",
-        "testimonials": "Testimonial[] — { quote, author, role, avatar }"
+        "testimonials": "Testimonial[] — { quote, author, role, avatar }",
+        "focal": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "rating": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       },
-      "notes": "When the business has Google reviews connected, those are shown INSTEAD of this list. Real words from real customers only.",
+      "notes": "When the business has Google reviews connected, those are shown INSTEAD of this list. Real words from real customers only. focal is {x, y}, each 0 to 1 (0.5 is the middle): the point a crop keeps in view on a phone and on a wide screen. Leave it off to crop from the centre.",
       "example": {
         "type": "testimonials",
         "title": "What customers say",
@@ -1112,6 +1543,24 @@
       "shows_when": "testimonials has an entry, or the business has Google reviews",
       "items": {
         "testimonials": "{id, name, role, company, content, rating, avatar?} — rating is a whole number 1 to 5"
+      },
+      "enums": {
+        "variant": [
+          "cards",
+          "quote",
+          "wall",
+          "marquee"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
       }
     },
     {
@@ -1142,6 +1591,16 @@
           "md",
           "lg",
           "full"
+        ],
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
         ]
       },
       "notes": "content is a string. It understands '## ' and '### ' headings, '- ' lists, **bold** and [words](address). Not HTML.",
@@ -1204,7 +1663,19 @@
         "videoUrl": "https://www.youtube.com/watch?v=VIDEO_ID"
       },
       "example_source": "live",
-      "shows_when": "videoUrl"
+      "shows_when": "videoUrl",
+      "enums": {
+        "ground": [
+          "paper",
+          "tint",
+          "invert",
+          "accent"
+        ],
+        "density": [
+          "tight",
+          "roomy"
+        ]
+      }
     }
   ]
 }

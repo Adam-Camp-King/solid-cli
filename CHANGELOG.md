@@ -4,7 +4,18 @@ All notable changes to `@solidnumber/cli` will be documented in this file.
 
 ## [Unreleased]
 
+## [2.36.0] — 2026-12-21
+
+**Bring a whole site in and keep its look, build forms from the terminal, and push without overwriting the website.**
+
+- **`solid nest site <url>`.** Reads a whole site from its address, up to 25 pages, and changes nothing. `solid nest map --job <id>` matches what was read to the pages the business needs (`--apply` saves the choices), `solid nest changes` says what bringing the pages in will also change (brand, services, forms, phone number), and `solid nest place` puts them in as drafts, home first. Undo: `solid nest rollback-site <import_id...> --confirm`.
+- **`solid adopt`.** Takes a brought-in site under the CMS without changing how it looks. `--plan` (the default) reads only; `--apply` records where each page came from and marks its editable spots, and is refused for any page that would look different.
+- **`solid push` never overwrites the website.** It sends each page's pulled version; if the site changed since, nothing is overwritten and the conflict is shown. `--dry-run` also prints what the site would do. Replacing whole sections of a brought-in design needs the owner's approval (`--replace-theirs --owner-confirm <token>`).
+- **`solid status --pages` and `solid diff --remote`.** Each page with where it came from, how its design is held, its version and who changed it last; and what the site itself would do with your files. Both read only.
+- **`solid forms`, the survey designer from the terminal.** `starters`, `new`, `questions`, `add`, `edit` (`--undo`), `move`, `remove`, `branch` (merges with the rules already there), `look`, `film`, `share` (`--qr`), `preview`, `send` (shows the count, sends only with `--confirm`), `schedule`, `remind`, `recipients`, `new-link`, `design`. `publish` asks first (`--yes` skips). `solid forms embed` prints the server's own embed code, so the frame is never blank.
 - **`solid product-forms`** (alias `solid pf`). Let a customer build what they want with pictures, then book a visit or order. `list`, `new "<sentence>"` (`--from site|catalog|starter|blank`, `--starter`), `show`, `edit`, `undo`, `preview`, `publish` (asks first, `--yes` skips), `pause`, `resume`, `share` (`--qr <label>`), `new-link`, `designs` (`--form`, `--status`), `design`, `export --csv`, `choices`.
+- **`solid open`** knows the Website menu's new addresses: Today, Pages, Domain and DNS, Site settings.
+- **`solid auth login` on a machine with no browser** prints the sign-in link instead of crashing.
 
 ## [2.35.0] — 2026-12-05
 
