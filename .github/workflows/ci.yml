@@ -66,9 +66,6 @@ jobs:
         # what prepublishOnly enforces: `npm audit --omit=dev`.
         run: npm audit --omit=dev --audit-level=high
 
-      - name: Check for known vulnerabilities in production deps (fail on HIGH)
-        run: npx audit-ci --high --skip-dev
-
       - name: Verify no secrets in code
         run: |
           # Check for hardcoded tokens, keys, passwords. Excludes:
