@@ -1,6 +1,6 @@
 jest.mock('../../lib/api-client', () => ({ apiClient: { post: jest.fn() }, handleApiError: (e: any) => e }));
 import { apiClient } from '../../lib/api-client';
-import { codeMode, liveEmbedVerb, placeBody, placedWhere } from '../../commands/embed';
+import { codeMode, discoveryBody, liveEmbedVerb, lookBody, placeBody, placedWhere } from '../../commands/embed';
 
 const post = apiClient.post as jest.Mock;
 
@@ -42,5 +42,22 @@ describe('solid embed live', () => {
     expect(codeMode({ inline: true })).toBe('inline');
     expect(codeMode({})).toBe('corner');
     expect(() => codeMode({ app: 'windows' })).toThrow('--app');
+  });
+
+  it('--as, --screen and the rest say how it looks', () => {
+    for (const way of ['corner', 'side', 'popup', 'full', 'inline']) expect(codeMode({ as: way })).toBe(way);
+    expect(codeMode({ screen: 'wide' } as any)).toBe('inline');
+    expect(() => codeMode({ as: 'round' })).toThrow('--as');
+    expect(lookBody({})).toEqual({});
+    expect(lookBody({ size: 'large', side: 'left', label: 'Ask', color: '#136b45', ownButton: true }))
+      .toEqual({ size: 'large', side: 'left', label: 'Ask', color: '#136b45', own_button: true });
+    expect(placeBody('help', 12, undefined, 'tall')).toEqual({ door: 'help', page_id: 12, screen: 'tall', confirm: true });
+  });
+
+  it('live-find reads with nothing asked, and sets only what was', () => {
+    expect(discoveryBody('help', {})).toBeNull();
+    expect(discoveryBody('help', { search: 'On' })).toEqual({ door: 'help', in_search: true, confirm: true });
+    expect(discoveryBody('help', { agents: 'off', about: '' })).toEqual({ door: 'help', agents_may_ask: false, about: '', confirm: true });
+    expect(() => discoveryBody('help', { search: 'yes' })).toThrow('--search');
   });
 });

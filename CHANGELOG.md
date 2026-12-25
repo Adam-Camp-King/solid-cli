@@ -4,6 +4,9 @@ All notable changes to `@solidnumber/cli` will be documented in this file.
 
 ## [Unreleased]
 
+- **`solid embed live <door>` has more ways to open.** `--as corner|side|popup|full|inline`, `--screen wide|tall|square|fill`, `--size`, `--side`, `--label`, `--color`, and `--own-button` to open it from a button you already have. `--page <id> --screen wide` sets the shape on one of your own pages.
+- **`solid embed live-find <door>`.** Shows who may find a Live page, and sets it: `--search on|off` for search engines, `--agents on|off` to let other AIs ask its host questions, `--about` for the public line.
+
 ## [2.36.0] — 2026-12-21
 
 **Bring a whole site in and keep its look, build forms from the terminal, and push without overwriting the website.**

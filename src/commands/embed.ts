@@ -117,7 +117,7 @@ export async function liveEmbedVerb(verb: string, body: Record<string, unknown>)
 }
 
 /** PURE. The live_embed.place body from the command's options. Exported for the tests. */
-export function placeBody(door: string, page: unknown, position?: unknown): Record<string, unknown> {
+export function placeBody(door: string, page: unknown, position?: unknown, screen?: string): Record<string, unknown> {
   const pageId = Number(page);
   if (!Number.isInteger(pageId) || pageId < 1) throw new Error('--page takes a page id, a whole number (solid pages list).');
   const body: Record<string, unknown> = { door, page_id: pageId, confirm: true };
@@ -126,19 +126,45 @@ export function placeBody(door: string, page: unknown, position?: unknown): Reco
     if (!Number.isInteger(at) || at < 0) throw new Error('--position takes 0 or more.');
     body.position = at;
   }
+  if (screen) body.screen = screen;
   return body;
 }
 
 const APPS: Record<string, string> = { ios: 'ios', iphone: 'ios', android: 'android', 'react-native': 'react_native', react_native: 'react_native', expo: 'react_native' };
 
 /** PURE. live_embed.code's mode from the command's options. Exported for the tests. */
-export function codeMode(options: { app?: string; inline?: boolean }): string {
+export function codeMode(options: { app?: string; inline?: boolean; as?: string }): string {
   if (options.app !== undefined) {
     const mode = APPS[String(options.app).trim().toLowerCase()];
     if (!mode) throw new Error('--app is ios, android or react-native.');
     return mode;
   }
-  return options.inline ? 'inline' : 'corner';
+  const as = String(options.as ?? '').trim().toLowerCase();
+  if (as && !WAYS.includes(as)) throw new Error(`--as is ${WAYS.join(', ')}.`);
+  return as || (options.inline || (options as LookOptions).screen ? 'inline' : 'corner');
+}
+
+const WAYS = ['corner', 'side', 'popup', 'full', 'inline'];
+type LookOptions = { screen?: string; size?: string; side?: string; label?: string; color?: string; ownButton?: boolean };
+
+/** PURE. The look asked for, as live_embed.code takes it; the verb refuses what does nothing in a mode. Exported for the tests. */
+export function lookBody(options: LookOptions): Record<string, unknown> {
+  const { screen, size, side, label, color, ownButton } = options;
+  const given = { screen, size, side, label, color, own_button: ownButton || undefined };
+  return Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined));
+}
+
+/** PURE. live_door.set_discovery's body, or null when nothing was asked. Exported for the tests. */
+export function discoveryBody(door: string, options: { search?: string; agents?: string; about?: string }): Record<string, unknown> | null {
+  const onOff = (flag: string, value?: string) => {
+    if (value === undefined) return undefined;
+    const v = value.trim().toLowerCase();
+    if (v !== 'on' && v !== 'off') throw new Error(`${flag} is on or off.`);
+    return v === 'on';
+  };
+  const given = { in_search: onOff('--search', options.search), agents_may_ask: onOff('--agents', options.agents), about: options.about };
+  const set = Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined));
+  return Object.keys(set).length ? { door, ...set, confirm: true } : null;
 }
 
 /** PURE. Where the square landed, in plain words. */
@@ -153,7 +179,14 @@ embedCommand
   .description('Live square — one of your Live doors on any website (yours on Solid#, or any other)')
   .option('--site <website...>', 'Let this website show it (e.g. acme.com www.acme.com); asked once, kept')
   .option('--remove-site <website...>', 'Stop a website showing it')
-  .option('--inline', 'The square where you paste it, instead of a button in the corner')
+  .option('--as <way>', 'How it opens: corner (default), side, popup, full, or inline (where you paste it)')
+  .option('--inline', 'Same as --as inline')
+  .option('--screen <shape>', 'Inline, or with --page: wide, tall, square or fill (fill: inline only)')
+  .option('--size <size>', 'Corner, side and popup: small, medium or large')
+  .option('--side <side>', 'Which side the button is on: right or left')
+  .option('--label <words>', 'The words on the button')
+  .option('--color <hex>', 'The color of the button, like #136b45')
+  .option('--own-button', 'No button of ours: anything on the page with data-solid-live-open opens it')
   .option('--sites', 'Only list the websites that may show it')
   .option('--page <page-id>', 'Put the square on one of your pages here on Solid# (page ids: solid pages list); no code to paste')
   .option('--app <platform>', 'The Live page inside your own app: ios, android or react-native')
@@ -164,7 +197,7 @@ embedCommand
     const spinner = ora(`Live door ${door}...`).start();
     try {
       if (options.page !== undefined) {
-        const out = await liveEmbedVerb('place', placeBody(door, options.page, options.position));
+        const out = await liveEmbedVerb('place', placeBody(door, options.page, options.position, options.screen));
         spinner.stop();
         if (isJsonOutput(options)) { printJson(out); return; }
         console.log('');
@@ -195,7 +228,7 @@ embedCommand
         console.log('');
         return;
       }
-      const out = await liveEmbedVerb('code', { door, mode: codeMode(options) });
+      const out = await liveEmbedVerb('code', { door, mode: codeMode(options), ...lookBody(options) });
       spinner.stop();
       if (isJsonOutput(options)) { printJson({ ...out, notes }); return; }
       if (options.app) {
@@ -217,5 +250,33 @@ embedCommand
       console.log('');
     } catch (error) {
       fail(spinner, 'Live square', error);
+    }
+  });
+
+embedCommand
+  .command('live-find <door>')
+  .description('Who may find a Live page: search engines, and other AIs that ask its host questions (both off until you turn them on)')
+  .option('--search <on|off>', 'Show the page in search engines and AI search')
+  .option('--agents <on|off>', 'Let other AIs ask its host questions (MCP, A2A or HTTP); nothing can be changed that way')
+  .option('--about <words>', 'One public line that says what the page is for')
+  .option('--json', 'Output as JSON')
+  .action(async (door: string, options) => {
+    requireAuth();
+    const spinner = ora(`Live door ${door}...`).start();
+    try {
+      const body = discoveryBody(door, options);
+      const { data } = await apiClient.post(`/api/v1/agent/live_door/${body ? 'set-discovery' : 'discovery'}`, body ?? { door });
+      const out = unwrapVerb<Record<string, any>>(data);
+      spinner.stop();
+      if (isJsonOutput(options)) { printJson(out); return; }
+      console.log('');
+      console.log(`  Search engines: ${out.in_search ? chalk.green('on') : 'off'}`);
+      console.log(`  Other AIs may ask: ${out.agents_may_ask ? chalk.green('on') : 'off'}`);
+      if (out.about) console.log(chalk.dim('  About: ') + out.about);
+      if (out.address) console.log(chalk.dim('  Page: ') + out.address);
+      for (const [k, url] of Object.entries(out.agent_addresses || {})) console.log(chalk.dim(`  ${k}: `) + url);
+      console.log('');
+    } catch (error) {
+      fail(spinner, 'Live page discovery', error);
     }
   });

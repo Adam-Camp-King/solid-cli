@@ -970,7 +970,8 @@
         "live": "unknown — listed by the live schema; the bundled CLI data has no type for it",
         "title": "unknown — listed by the live schema; the bundled CLI data has no type for it",
         "subtitle": "unknown — listed by the live schema; the bundled CLI data has no type for it",
-        "height": "unknown — listed by the live schema; the bundled CLI data has no type for it"
+        "height": "unknown — listed by the live schema; the bundled CLI data has no type for it",
+        "screen": "unknown — listed by the live schema; the bundled CLI data has no type for it"
       }
     },
     {
