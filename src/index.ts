@@ -140,7 +140,6 @@ import { migrateCommand } from './commands/migrate';
 import { dashboardCommand } from './commands/dashboard';
 import { apiCommand } from './commands/api';
 import { proposalCommand } from './commands/proposal';
-import { addWebhookListenCommand } from './commands/webhooks-listen';
 import { demoCommand } from './commands/demo';
 import { initCommand } from './commands/init';
 import { leadsCommand } from './commands/leads';
@@ -679,8 +678,6 @@ program.addCommand(contactMapCommand);
 program.addCommand(customerUpsellCommand);
 program.addCommand(inventoryReorderCommand);
 
-// Wire webhook listen/test into existing webhooks command
-addWebhookListenCommand(webhooksCommand);
 
 // ── Custom help screen ──────────────────────────────────────────────
 program.addHelpText('before', () => {

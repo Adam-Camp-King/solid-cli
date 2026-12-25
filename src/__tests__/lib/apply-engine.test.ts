@@ -5,7 +5,7 @@ import {
 import { RECONCILERS } from '../../lib/apply/registry';
 
 const product = RECONCILERS.product;
-const webhook = RECONCILERS.webhook;
+const site = RECONCILERS.site;
 
 describe('parseManifest', () => {
   it('parses a JSON array of flat resources and resolves default identity', () => {
@@ -90,9 +90,9 @@ describe('planKind', () => {
     expect(actions.find((a) => a.identity === 'B2')!.action).toBe('create');
   });
 
-  it('reports immutable drift as unsupported (webhook)', () => {
-    const d = parseManifest(JSON.stringify([{ kind: 'webhook', url: 'https://x', events: ['a'] }]));
-    const actions = planKind(webhook, d, [{ id: 9, url: 'https://x', events: ['b'] }]);
+  it('reports immutable drift as unsupported (site)', () => {
+    const d = parseManifest(JSON.stringify([{ kind: 'site', slug: 'x', name: 'a' }]));
+    const actions = planKind(site, d, [{ id: 9, slug: 'x', name: 'b' }]);
     expect(actions[0].action).toBe('unsupported');
   });
 

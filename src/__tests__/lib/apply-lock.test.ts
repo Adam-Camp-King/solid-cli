@@ -147,7 +147,7 @@ describe('rollback: buildRollbackPlan', () => {
       run_id: 'r2', at: NOW.toISOString(), cli_version: '2.17.0', kind: 'apply',
       actions: [
         { kind: 'agent', identity: 'sales', action: 'update', id: 7, before: null, after: { autonomy_level: 4 } },
-        { kind: 'webhook', identity: 'https://x', action: 'update', id: 1, before: { url: 'https://x' }, after: { url: 'https://x' } },
+        { kind: 'site', identity: 'main', action: 'update', id: 1, before: { slug: 'main' }, after: { slug: 'main' } },
         { kind: 'voice_line', identity: '+1555', action: 'prune', id: 3, before: { phone_number: '+1555' }, after: null },
       ],
     };
@@ -155,7 +155,7 @@ describe('rollback: buildRollbackPlan', () => {
     expect(actions).toEqual([]);
     expect(skipped.map((s) => s.reason)).toEqual([
       'voice_line cannot be created by apply',
-      'webhook is immutable',
+      'site is immutable',
       'no pre-image recorded',
     ]);
   });

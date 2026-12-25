@@ -292,7 +292,7 @@ JWT matches the path's company.
 | `solid accounting sync` | QuickBooks/Xero sync |
 | `solid accounting status` | Sync connection status |
 | `solid webhooks list` | List webhooks |
-| `solid webhooks create <url>` | Create webhook |
+| `solid webhooks create <url> -e lead.created` | Create webhook |
 | `solid support list` | Support tickets |
 | `solid export` | Export all data (GDPR/backup) |
 

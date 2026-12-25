@@ -46,7 +46,6 @@ const NO_JSON_BY_DESIGN: Record<string, string> = {
   'export.ts': 'writes an export file; the file is the output',
   'api.ts': 'raw passthrough — it prints the API response verbatim, which is already JSON',
   'droplet.ts': 'infra admin; ssh/exec hand over a remote tty, and the rest is operator prose',
-  'webhooks-listen.ts': 'long-lived listener; streams deliveries until interrupted',
 };
 
 function commandFiles(): string[] {

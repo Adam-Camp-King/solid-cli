@@ -124,12 +124,15 @@ export const RECONCILERS: Record<string, Reconciler> = {
   webhook: {
     kind: 'webhook',
     identity: 'url',
-    list: '/api/v1/developer/webhooks',
-    create: '/api/v1/developer/webhooks',
-    itemPath: '/api/v1/developer/webhooks/{id}',
-    updateMethod: null, // webhooks are immutable — recreate to change
-    idField: 'id',
+    list: '/api/v1/business-webhooks',
+    create: '/api/v1/business-webhooks',
+    itemPath: '/api/v1/business-webhooks/{id}',
+    updateMethod: 'patch',
+    idField: 'webhook_id',
     listKey: 'webhooks',
+    // The list also holds CRM connections, whose token a manifest cannot carry: never pruned.
+    prunable: false,
+    managedFields: ['events', 'description', 'is_active'],
   },
   page: {
     kind: 'page',
