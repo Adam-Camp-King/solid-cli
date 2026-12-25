@@ -4,6 +4,10 @@ All notable changes to `@solidnumber/cli` will be documented in this file.
 
 ## [Unreleased]
 
+## [2.37.0] — 2026-12-25
+
+**Open a Live session any way you like, choose who can find it, and webhooks that send real events.**
+
 - **`solid embed live <door>` has more ways to open.** `--as corner|side|popup|full|inline`, `--screen wide|tall|square|fill`, `--size`, `--side`, `--label`, `--color`, and `--own-button` to open it from a button you already have. `--page <id> --screen wide` sets the shape on one of your own pages.
 - **`solid embed live-find <door>`.** Shows who may find a Live page, and sets it: `--search on|off` for search engines, `--agents on|off` to let other AIs ask its host questions, `--about` for the public line.
 - **`solid webhooks` now sends real events.** It works on the business's own webhooks, the same list as Settings, Webhooks: `lead.created`, `appointment.booked`, `payment.received` and the rewards events. Before, it used the partner developer program's list, whose events were never sent. New: `pause`, `resume`, `deliveries`, `rotate-secret`. `create` now needs `--events`. `simulate` sends an example to a webhook and `test` posts one to your own computer. `listen` is removed: it never received anything.
