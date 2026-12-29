@@ -4,6 +4,13 @@ All notable changes to `@solidnumber/cli` will be documented in this file.
 
 ## [Unreleased]
 
+## [2.37.1] — 2026-12-29
+
+**The official licence text.**
+
+- License only: the official Business Source License 1.1 text, and one clear rule. Use it to run your own business, or to build and run a business on Solid# for a client. Do not offer a commercial product that competes with Solid#. No command changed.
+- Each version still becomes Apache 2.0 on 2030-04-14, or four years after it came out, whichever is first.
+
 ## [2.37.0] — 2026-12-25
 
 **Open a Live session any way you like, choose who can find it, and webhooks that send real events.**
