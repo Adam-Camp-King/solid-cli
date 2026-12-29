@@ -546,9 +546,10 @@ The CLI is one of four transports projecting the same `UNIFIED_VERB_REGISTRY`. T
 
 **Plain English:** read the source, run the CLI, build on top of the SDK,
 ship internal tools, run it in production for your own business — all
-permitted. What's not permitted: offering a substantially similar
-command-line interface for managing AI-powered business infrastructure
-as a competing commercial product or service.
+permitted. So is building and running a Solid# business for your own client.
+What's not permitted: using this code to offer other people a commercial
+product or service that competes with the CLI or with Solid#. This is
+source-available software, not open source.
 
 On **2030-04-14** (the Change Date), this license converts automatically
 to **Apache 2.0** and all restrictions drop. No "phone home" required.

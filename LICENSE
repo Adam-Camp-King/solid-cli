@@ -1,37 +1,103 @@
 Business Source License 1.1
 
-Licensor:  Solid# (Adam Campbell)
-Licensed Work:  @solidnumber/cli
-Change Date:  2030-04-14
-Change License:  Apache License, Version 2.0
+License text copyright © 2017 MariaDB Corporation Ab, All Rights Reserved.
+"Business Source License" is a trademark of MariaDB Corporation Ab.
+
+Parameters
+
+Licensor:             Adam Campbell, trading as Solid#
+
+Licensed Work:        @solidnumber/cli, each version published with this file.
+                      The Licensed Work is (c) 2026 Adam Campbell.
+
+Additional Use Grant: You may make production use of the Licensed Work,
+                      provided your use does not include offering a
+                      Competing Product to third parties.
+
+                      A "Competing Product" is a product or service that is
+                      offered to third parties on a commercial basis, that
+                      contains, is derived from or is delivered using the
+                      Licensed Work, and that substantially overlaps with
+                      the capabilities of the Licensed Work or of any
+                      product or service that the Licensor offers.
+
+                      Using the Licensed Work to run your own business, or
+                      to build, operate or support a business on the Solid#
+                      platform for your own client, is not offering a
+                      Competing Product.
+
+Change Date:          2030-04-14
+
+Change License:       Apache License, Version 2.0
+
+For information about other licensing arrangements for the Licensed Work,
+contact adam@solidnumber.com.
+
+-----------------------------------------------------------------------------
 
 Terms
 
 The Licensor hereby grants you the right to copy, modify, create derivative
 works, redistribute, and make non-production use of the Licensed Work. The
-Licensor may make an Additional Use Grant, below.
+Licensor may make an Additional Use Grant, above, permitting limited
+production use.
 
-Additional Use Grant:
+Effective on the Change Date, or the fourth anniversary of the first publicly
+available distribution of a specific version of the Licensed Work under this
+License, whichever comes first, the Licensor hereby grants you rights under
+the terms of the Change License, and the rights granted in the paragraph
+above terminate.
 
-You may use the Licensed Work for any purpose, including production use,
-PROVIDED THAT you do not offer a commercial product or service that
-competes with the Licensed Work or any product or service offered by the
-Licensor that includes the Licensed Work.
+If your use of the Licensed Work does not comply with the requirements
+currently in effect as described in this License, you must purchase a
+commercial license from the Licensor, its affiliated entities, or authorized
+resellers, or you must refrain from using the Licensed Work.
 
-For purposes of this license, "compete" means offering a substantially
-similar command-line interface tool for managing AI-powered business
-infrastructure.
+All copies of the original and modified Licensed Work, and derivative works
+of the Licensed Work, are subject to this License. This License applies
+separately for each version of the Licensed Work and the Change Date may vary
+for each version of the Licensed Work released by Licensor.
 
-Change Date:
+You must conspicuously display this License on each original or modified copy
+of the Licensed Work. If you receive the Licensed Work in original or
+modified form from a third party, the terms and conditions set forth in this
+License apply to your use of that work.
 
-On the Change Date above, this license converts to the Change License
-specified above (Apache 2.0), at which point all restrictions are removed.
+Any use of the Licensed Work in violation of this License will automatically
+terminate your rights under this License for the current and all other
+versions of the Licensed Work.
 
-No Warranty
+This License does not grant you any right in any trademark or logo of
+Licensor or its affiliates (provided that you may use a trademark or logo of
+Licensor as expressly required by this License).
 
-THE LICENSED WORK IS PROVIDED "AS IS". THE LICENSOR HEREBY DISCLAIMS ALL
-WARRANTIES, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+TO THE EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSED WORK IS PROVIDED ON
+AN “AS IS” BASIS. LICENSOR HEREBY DISCLAIMS ALL WARRANTIES AND CONDITIONS,
+EXPRESS OR IMPLIED, INCLUDING (WITHOUT LIMITATION) WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, AND
+TITLE.
 
-For more information on the Business Source License, see
-https://mariadb.com/bsl11/
+MariaDB hereby grants you permission to use this License’s text to license
+your works, and to refer to it using the trademark “Business Source License”,
+as long as you comply with the Covenants of Licensor below.
+
+Covenants of Licensor
+
+In consideration of the right to use this License’s text and the “Business
+Source License” name and trademark, Licensor covenants to MariaDB, and to all
+other recipients of the licensed work to be provided by Licensor:
+
+1. To specify as the Change License the GPL Version 2.0 or any later version,
+   or a license that is compatible with GPL Version 2.0 or a later version,
+   where “compatible” means that software provided under the Change License can
+   be included in a program with software provided under GPL Version 2.0 or a
+   later version. Licensor may specify additional Change Licenses without
+   limitation.
+
+2. To either: (a) specify an additional grant of rights to use that does not
+   impose any additional restriction on the right granted in this License, as
+   the Additional Use Grant; or (b) insert the text “None”.
+
+3. To specify a Change Date.
+
+4. Not to modify this License in any other way.

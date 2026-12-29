@@ -97,7 +97,7 @@ export function renderCliSection(input: RenderInput): string {
   const lines: string[] = [];
   lines.push("");
   lines.push(`- [npm](https://www.npmjs.com/package/@solidnumber/cli): \`@solidnumber/cli\` v${m.cli_version}`);
-  lines.push(`- [GitHub](https://github.com/Adam-Camp-King/solid-cli): Open-source TypeScript CLI (BUSL-1.1)`);
+  lines.push(`- [GitHub](https://github.com/Adam-Camp-King/solid-cli): Source-available TypeScript CLI (BUSL-1.1)`);
   lines.push(`- [CLI Documentation](https://solidnumber.com/docs/cli): Full command reference`);
   lines.push(`- **Machine-readable verb tree**: \`solid schema verbs --json\` — every command, every flag, every description, in one JSON dump. Built for agents (Claude Code, Cursor, Codex) so they don't have to scrape \`--help\`.`);
   lines.push(`- ${groups.length} top-level command groups, ${totalSubcommands} subcommands.`);
